@@ -104,6 +104,9 @@ export default function Home() {
           <a href="#stack" className="transition hover:text-white">
             Stack
           </a>
+          <a href="#ai-assistant" className="text-indigo-400 transition hover:text-indigo-300">
+            Ask AI
+          </a>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -205,7 +208,7 @@ export default function Home() {
           </div>
         </BentoCard>
 
-        {/* Live Status & Clock Card */}
+        {/* Live Clock + Hero AI Spotlight Card */}
         <BentoCard className="md:col-span-4" delay={0.1}>
           <div className="flex h-full flex-col justify-between gap-6">
             <div>
@@ -219,15 +222,25 @@ export default function Home() {
               <p className="mt-1 text-xs text-zinc-500">UTC+5:30</p>
             </div>
 
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
-              <div className="flex items-center gap-2 text-xs font-medium text-indigo-300">
-                <Sparkles className="h-3.5 w-3.5" />
-                Building Now
+            <div className="rounded-2xl border border-indigo-500/30 bg-indigo-950/30 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-300">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Gemini AI Built-In
+                </span>
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
               </div>
-              <p className="mt-1.5 text-sm text-zinc-300">
-                Interactive Next.js portfolio with Gemini AI assistant and an
-                offline Flutter study app.
+              <p className="mt-2 text-xs leading-relaxed text-zinc-300">
+                Ask my live AI assistant about any of my GitHub projects,
+                internships, or tech stack.
               </p>
+              <a
+                href="#ai-assistant"
+                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-500"
+              >
+                Chat With My AI
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
             </div>
           </div>
         </BentoCard>
@@ -418,6 +431,8 @@ export default function Home() {
 
         {/* Gemini AI Assistant Card */}
         <AiAssistantCard />
+
+        {/* Contact & Footer */}
         <ContactFooter />
       </div>
 

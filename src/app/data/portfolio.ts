@@ -55,6 +55,52 @@ export const projects: Project[] = [
     ],
   },
   {
+    slug: "easing-playground",
+    title: "Easing Playground",
+    tagline:
+      "Interactive web playground for testing and comparing CSS animation easing curves and motion timing in real time.",
+    category: "web-ai",
+    tech: ["HTML", "CSS Animations", "JavaScript", "GitHub Pages"],
+    liveUrl: "https://mskb2005.github.io/easing-playground/",
+    githubUrl: "https://github.com/mskb2005/easing-playground",
+    image: "/images/easing-playground.png",
+    highlight: "Interactive Motion Tool",
+    problem:
+      "Reading raw cubic-bezier numbers makes it hard for frontend developers to feel how an animation will actually move on screen.",
+    solution: [
+      "Built an interactive browser playground to preview and compare easing curves side by side.",
+      "Designed instant visual feedback so developers can test animation feel before writing CSS.",
+      "Deployed publicly on GitHub Pages for zero-friction access.",
+    ],
+    outcomes: [
+      "Live interactive developer tool hosted on GitHub Pages.",
+      "Demonstrates strong UI motion fundamentals and interactive frontend engineering.",
+    ],
+  },
+  {
+    slug: "shakeeb-portfolio",
+    title: "AI Developer Portfolio",
+    tagline:
+      "This site: a Dark Bento-Grid Next.js 16 portfolio with a live GitHub-synced Gemini AI assistant, Ctrl+K menu, and dynamic case studies.",
+    category: "web-ai",
+    tech: ["Next.js 16", "TypeScript", "Framer Motion", "Gemini API", "Vercel"],
+    liveUrl: "https://shakeeb-portfolio-azure.vercel.app",
+    githubUrl: "https://github.com/mskb2005/shakeeb-portfolio",
+    image: "/images/portfolio-v2.png",
+    highlight: "Live AI + GitHub Sync",
+    problem:
+      "Static HTML starter portfolios go stale fast and force recruiters to dig through multiple links just to learn what a developer actually built.",
+    solution: [
+      "Engineered a Next.js App Router Bento grid with cursor-spotlight cards, Framer Motion filters, and a Ctrl+K command palette.",
+      "Built cached server routes (/api/github and /api/chat) so both the repo grid and the Gemini AI assistant stay synced with live GitHub repositories automatically.",
+      "Pre-rendered dynamic /projects/[slug] case studies for instant page loads on Vercel.",
+    ],
+    outcomes: [
+      "Auto-updates whenever repositories are added or removed on GitHub.",
+      "Live production deployment on Vercel with multi-mode Gemini AI chat.",
+    ],
+  },
+  {
     slug: "swynex-c11-suite",
     title: "SWYNEX ISO C11 Systems Suite",
     tagline:
