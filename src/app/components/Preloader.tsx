@@ -5,17 +5,25 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 
 const SESSION_KEY = "shakeeb_intro_seen";
-const FULL_MESSAGE = "Shakeeb's AI portfolio is ready.";
+const TOTAL_DURATION = 5000;
+
+const PHASES = [
+  { time: 0, text: "Waking up the AI core..." },
+  { time: 1600, text: "Syncing live GitHub & credentials..." },
+  { time: 3300, text: "Shakeeb's AI portfolio is ready." },
+];
+
 const STATUS_ITEMS = [
-  { label: "GitHub", delay: 0.25 },
-  { label: "Sheet", delay: 0.65 },
-  { label: "Gemini AI", delay: 1.05 },
+  { label: "GitHub", delay: 1100 },
+  { label: "Sheet", delay: 2400 },
+  { label: "Gemini AI", delay: 3700 },
 ];
 
 export function Preloader() {
   const [visible, setVisible] = useState(false);
-  const [typedText, setTypedText] = useState("");
+  const [phaseIndex, setPhaseIndex] = useState(0);
   const [activeDots, setActiveDots] = useState(0);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     try {
@@ -30,30 +38,33 @@ export function Preloader() {
     setVisible(true);
     document.body.style.overflow = "hidden";
 
-    // Progressive status dot activation
-    const dotTimers = STATUS_ITEMS.map((item, idx) =>
-      window.setTimeout(() => setActiveDots(idx + 1), item.delay * 1000)
+    const phaseTimers = PHASES.slice(1).map((phase, idx) =>
+      window.setTimeout(() => setPhaseIndex(idx + 1), phase.time)
     );
 
-    // Smooth typewriter reveal
-    let charIndex = 0;
-    const typeInterval = window.setInterval(() => {
-      charIndex += 1;
-      setTypedText(FULL_MESSAGE.slice(0, charIndex));
-      if (charIndex >= FULL_MESSAGE.length) {
-        window.clearInterval(typeInterval);
-      }
-    }, 34);
+    const dotTimers = STATUS_ITEMS.map((item, idx) =>
+      window.setTimeout(() => setActiveDots(idx + 1), item.delay)
+    );
 
-    // Exit automatically after awakening completes
+    const startTime = Date.now();
+    const progressTimer = window.setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const pct = Math.min(100, Math.round((elapsed / (TOTAL_DURATION - 250)) * 100));
+      setProgress(pct);
+      if (pct >= 100) {
+        window.clearInterval(progressTimer);
+      }
+    }, 45);
+
     const exitTimer = window.setTimeout(() => {
       setVisible(false);
-    }, 2200);
+    }, TOTAL_DURATION);
 
     return () => {
       document.body.style.overflow = "";
+      phaseTimers.forEach((t) => window.clearTimeout(t));
       dotTimers.forEach((t) => window.clearTimeout(t));
-      window.clearInterval(typeInterval);
+      window.clearInterval(progressTimer);
       window.clearTimeout(exitTimer);
     };
   }, []);
@@ -79,7 +90,7 @@ export function Preloader() {
             opacity: 0,
             scale: 1.04,
             filter: "blur(10px)",
-            transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
+            transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] },
           }}
           className="fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#050507] px-6 text-zinc-100"
         >
@@ -96,36 +107,36 @@ export function Preloader() {
           {/* Ambient center glow */}
           <motion.div
             initial={{ opacity: 0.25, scale: 0.85 }}
-            animate={{ opacity: [0.25, 0.55, 0.35], scale: [0.85, 1.12, 1] }}
-            transition={{ duration: 2.2, ease: "easeInOut" }}
-            className="pointer-events-none absolute h-[420px] w-[420px] rounded-full bg-indigo-600/25 blur-[110px]"
+            animate={{ opacity: [0.25, 0.55, 0.32, 0.5], scale: [0.85, 1.15, 0.96, 1.05] }}
+            transition={{ duration: 4.8, ease: "easeInOut" }}
+            className="pointer-events-none absolute h-[440px] w-[440px] rounded-full bg-indigo-600/25 blur-[115px]"
           />
 
           {/* Brand label */}
           <motion.p
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: "easeOut" }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
             className="relative z-10 mb-8 text-[11px] font-medium uppercase tracking-[0.38em] text-zinc-400"
           >
             Muhammad Shakeeb
           </motion.p>
 
           {/* Centerpiece AI Orb */}
-          <div className="relative z-10 mb-9 flex h-40 w-40 items-center justify-center">
+          <div className="relative z-10 mb-9 flex h-44 w-44 items-center justify-center">
             {/* Expanding pulse rings */}
             <motion.span
               initial={{ scale: 0.7, opacity: 0.7 }}
-              animate={{ scale: 1.75, opacity: 0 }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
+              animate={{ scale: 1.85, opacity: 0 }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
               className="absolute h-28 w-28 rounded-full border border-indigo-400/50"
             />
             <motion.span
               initial={{ scale: 0.7, opacity: 0.5 }}
-              animate={{ scale: 2.05, opacity: 0 }}
+              animate={{ scale: 2.15, opacity: 0 }}
               transition={{
-                duration: 1.6,
-                delay: 0.45,
+                duration: 1.8,
+                delay: 0.6,
                 repeat: Infinity,
                 ease: "easeOut",
               }}
@@ -135,15 +146,15 @@ export function Preloader() {
             {/* Outer rotating dashed orbit */}
             <motion.div
               animate={{ rotate: 360 }}
-              transition={{ duration: 9, repeat: Infinity, ease: "linear" }}
-              className="absolute h-36 w-36 rounded-full border border-dashed border-indigo-400/35"
+              transition={{ duration: 11, repeat: Infinity, ease: "linear" }}
+              className="absolute h-40 w-40 rounded-full border border-dashed border-indigo-400/35"
             />
 
             {/* Counter-rotating glowing arc ring */}
             <motion.div
               animate={{ rotate: -360 }}
-              transition={{ duration: 4.2, repeat: Infinity, ease: "linear" }}
-              className="absolute h-28 w-28 rounded-full p-[1.5px]"
+              transition={{ duration: 4.5, repeat: Infinity, ease: "linear" }}
+              className="absolute h-32 w-32 rounded-full p-[1.5px]"
               style={{
                 background:
                   "conic-gradient(from 0deg, transparent 0deg, #818cf8 110deg, #38bdf8 200deg, transparent 300deg)",
@@ -155,12 +166,12 @@ export function Preloader() {
             {/* Inner glowing glass core */}
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: [0.92, 1.04, 0.96], opacity: 1 }}
+              animate={{ scale: [0.92, 1.05, 0.94], opacity: 1 }}
               transition={{
-                opacity: { duration: 0.4 },
-                scale: { duration: 1.8, repeat: Infinity, ease: "easeInOut" },
+                opacity: { duration: 0.5 },
+                scale: { duration: 2.2, repeat: Infinity, ease: "easeInOut" },
               }}
-              className="relative flex h-20 w-20 items-center justify-center rounded-full border border-white/15 shadow-[0_0_55px_rgba(99,102,241,0.55)]"
+              className="relative flex h-22 w-22 items-center justify-center rounded-full border border-white/15 shadow-[0_0_60px_rgba(99,102,241,0.55)]"
               style={{
                 background:
                   "radial-gradient(circle at 30% 30%, rgba(165, 180, 252, 0.55), rgba(79, 70, 229, 0.45) 45%, rgba(15, 23, 42, 0.92) 95%)",
@@ -170,27 +181,33 @@ export function Preloader() {
             </motion.div>
           </div>
 
-          {/* Typewriter greeting */}
-          <div className="relative z-10 flex min-h-[32px] items-center justify-center text-center">
-            <span className="text-lg font-medium tracking-tight text-zinc-100 sm:text-xl">
-              {typedText}
-            </span>
-            <motion.span
-              animate={{ opacity: [1, 0, 1] }}
-              transition={{ duration: 0.75, repeat: Infinity }}
-              className="ml-1 inline-block h-5 w-[2px] bg-indigo-400"
-            />
+          {/* Animated phase greeting */}
+          <div className="relative z-10 flex min-h-[34px] items-center justify-center text-center">
+            <AnimatePresence mode="wait">
+              <motion.span
+                key={phaseIndex}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
+                className="text-lg font-medium tracking-tight text-zinc-100 sm:text-xl"
+              >
+                {PHASES[phaseIndex].text}
+              </motion.span>
+            </AnimatePresence>
           </div>
 
-          {/* Subtle progress hairline */}
-          <div className="relative z-10 mt-6 h-[2px] w-56 overflow-hidden rounded-full bg-zinc-800/90">
-            <motion.div
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ duration: 1.95, ease: [0.22, 1, 0.36, 1] }}
-              style={{ transformOrigin: "left" }}
-              className="h-full w-full bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400"
-            />
+          {/* Progress hairline + percentage */}
+          <div className="relative z-10 mt-6 w-60">
+            <div className="h-[2px] w-full overflow-hidden rounded-full bg-zinc-800/90">
+              <div
+                style={{ width: `${progress}%` }}
+                className="h-full bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 transition-[width] duration-75 ease-linear"
+              />
+            </div>
+            <p className="mt-2 text-center font-mono text-[11px] text-zinc-500">
+              {progress}%
+            </p>
           </div>
 
           {/* Live sync indicators */}
