@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 
 const GITHUB_USERNAME = "mskb2005";
 
-interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
+interface RawMessage {
+  role?: string;
+  content?: string;
+  text?: string;
 }
 
 interface GitHubRepo {
@@ -68,42 +69,58 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const rawMessages: ChatMessage[] = Array.isArray(body.messages)
-      ? body.messages
-      : [];
     const mode: string = body.mode || "recruiter";
 
-    // Drop old error messages and make sure history starts with user
-    const cleaned = rawMessages.filter(
-      (msg) =>
-        msg &&
-        typeof msg.content === "string" &&
-        msg.content.trim().length > 0 &&
-        !msg.content.includes("quick delay talking to Gemini")
-    );
+    // Support both { messages: [...] } and { message: "...", history: [...] },
+    // and both `content` and `text` keys on each message.
+    const rawList: RawMessage[] = Array.isArray(body.messages)
+      ? body.messages
+      : Array.isArray(body.history)
+      ? body.history
+      : [];
 
-    while (cleaned.length > 0 && cleaned[0].role !== "user") {
-      cleaned.shift();
+    const normalized = rawList
+      .map((msg) => ({
+        role: msg?.role === "user" ? "user" : "assistant",
+        text:
+          typeof msg?.content === "string"
+            ? msg.content.trim()
+            : typeof msg?.text === "string"
+            ? msg.text.trim()
+            : "",
+      }))
+      .filter(
+        (msg) =>
+          msg.text.length > 0 &&
+          !msg.text.includes("quick delay talking to Gemini") &&
+          !msg.text.includes("Ask me anything about Shakeeb's projects, internships, or skills.")
+      );
+
+    if (typeof body.message === "string" && body.message.trim().length > 0) {
+      normalized.push({ role: "user", text: body.message.trim() });
     }
 
-    // Keep only the latest 10 turns so requests stay fast
-    const recent = cleaned.slice(-10);
+    while (normalized.length > 0 && normalized[0].role !== "user") {
+      normalized.shift();
+    }
+
+    const recent = normalized.slice(-10);
 
     if (recent.length === 0) {
       return NextResponse.json({
-        reply: "Ask me anything about Shakeeb's projects, internships, or skills.",
+        reply: "Say hello or ask anything about Shakeeb's projects, internships, or code.",
       });
     }
 
-    // Merge consecutive messages with the same role so Gemini always receives valid alternating turns
+    // Merge consecutive messages with the same role for valid Gemini turns
     const contents: { role: "user" | "model"; parts: { text: string }[] }[] = [];
     for (const msg of recent) {
       const role = msg.role === "assistant" ? "model" : "user";
       const last = contents[contents.length - 1];
       if (last && last.role === role) {
-        last.parts[0].text += `\n${msg.content}`;
+        last.parts[0].text += `\n${msg.text}`;
       } else {
-        contents.push({ role, parts: [{ text: msg.content }] });
+        contents.push({ role, parts: [{ text: msg.text }] });
       }
     }
 
@@ -142,7 +159,7 @@ ${liveRepos}
 RULES:
 - When asked to list Shakeeb's projects, use the live GitHub repository list above so every current public repo is included accurately.
 - Never invent projects, metrics, or links that are not in the data above.
-- Keep answers concise, scannable, and easy to read.`;
+- Answer naturally, directly, and concisely.`;
 
     const models = [
       "gemini-2.5-flash-lite",
