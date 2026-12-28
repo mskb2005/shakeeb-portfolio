@@ -1,100 +1,128 @@
 import { NextResponse } from "next/server";
-import {
-  credentials,
-  internships,
-  profile,
-  projects,
-  techStack,
-} from "../../data/portfolio";
+
+const GITHUB_USERNAME = "mskb2005";
 
 interface ChatMessage {
-  role: "assistant" | "user";
-  text: string;
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface GitHubRepo {
+  name: string;
+  description: string | null;
+  language: string | null;
+  html_url: string;
+  homepage: string | null;
 }
 
 async function getLiveGitHubSummary(): Promise<string> {
   try {
+    const headers: HeadersInit = {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "shakeeb-portfolio",
+    };
+
+    if (process.env.GITHUB_TOKEN) {
+      headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    }
+
     const res = await fetch(
-      "https://api.github.com/users/mskb2005/repos?sort=updated&per_page=100",
+      `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=100&type=owner`,
       {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "User-Agent": "shakeeb-portfolio",
-        },
+        headers,
         next: { revalidate: 300 },
       }
     );
-    if (!res.ok) return "";
-    const repos = await res.json();
-    if (!Array.isArray(repos)) return "";
 
-    return repos
-      .map(
-        (r) =>
-          `${r.name} (${r.language || "Code"}${r.homepage ? `, live: ${r.homepage}` : ""}): ${r.description || "Public GitHub project"} [${r.html_url}]`
-      )
-      .join(" | ");
+    if (!res.ok) return "Live GitHub list temporarily unavailable.";
+
+    const repos: GitHubRepo[] = await res.json();
+    if (!Array.isArray(repos) || repos.length === 0) {
+      return "No public repositories returned.";
+    }
+
+    const lines = repos.map((repo, index) => {
+      const demo = repo.homepage ? ` | Live: ${repo.homepage}` : "";
+      return `${index + 1}. ${repo.name} (${repo.language || "Code"}): ${
+        repo.description || "Public GitHub project"
+      } | Repo: ${repo.html_url}${demo}`;
+    });
+
+    return `LIVE PUBLIC GITHUB REPOSITORIES (${repos.length} total, synced directly from GitHub):\n${lines.join(
+      "\n"
+    )}`;
   } catch {
-    return "";
+    return "Live GitHub list temporarily unavailable.";
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(req: Request) {
   try {
-    const body = await request.json();
-    const rawMessages: ChatMessage[] = Array.isArray(body.messages)
-      ? body.messages
-      : [];
-    const chatMode: string = body.mode || "free";
-
-    const firstUserIndex = rawMessages.findIndex((m) => m.role === "user");
-    const validHistory =
-      firstUserIndex === -1 ? [] : rawMessages.slice(firstUserIndex);
-
-    if (validHistory.length === 0) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
       return NextResponse.json(
-        { error: "Message is required." },
-        { status: 400 }
+        { reply: "AI assistant is missing its API key on the server." },
+        { status: 500 }
       );
     }
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
-    if (!apiKey) {
+    const body = await req.json();
+    const messages: ChatMessage[] = Array.isArray(body.messages)
+      ? body.messages
+      : [];
+    const mode: string = body.mode || "recruiter";
+
+    const trimmed = [...messages];
+    while (trimmed.length > 0 && trimmed[0].role !== "user") {
+      trimmed.shift();
+    }
+
+    if (trimmed.length === 0) {
       return NextResponse.json({
-        reply: "GEMINI_API_KEY is missing from .env.local.",
+        reply: "Ask me anything about Shakeeb's projects, internships, or skills.",
       });
     }
 
-    const liveGitHubRepos = await getLiveGitHubSummary();
+    const liveRepos = await getLiveGitHubSummary();
 
-    const modeRule =
-      chatMode === "recruiter"
-        ? "Mode: Recruiter Brief. Keep answers sharp, structured, and focused on hiring readiness, internships, and shipped impact."
-        : chatMode === "tech"
-          ? "Mode: Technical Deep-Dive. Explain architecture, code decisions, Next.js/API design, and ISO C11 testing details clearly."
-          : "Mode: Friendly Free Chat. Chat warmly and freely like a real tech peer using your full knowledge.";
+    let modeInstruction =
+      "Speak in a clear, helpful, recruiter-friendly tone. Highlight real results, live links, and verified credentials.";
+    if (mode === "tech") {
+      modeInstruction =
+        "Speak like a senior engineer explaining architecture, trade-offs, APIs, edge cases, and tech stack choices in detail.";
+    } else if (mode === "free") {
+      modeInstruction =
+        "Be warm, casual, and conversational while staying accurate about Shakeeb's work.";
+    }
 
-    const systemPrompt = `
-You are a smart, friendly, human-sounding AI assistant inside ${profile.name}'s developer portfolio.
-${modeRule}
-Rules:
-- Never repeat greetings like "Hey there" once a conversation is already underway.
-- Use your full general knowledge for coding, AI, or everyday questions.
-- When asked about ${profile.name}, use these verified details:
-  * Name: ${profile.name} (${profile.role})
-  * Education: Second-year B.Sc. student (Computer Science, Chemistry, Physics) at the Open University of Sri Lanka; completed Diploma in IT at CASED.
-  * Location: Sri Lanka (UTC+5:30). Status: ${profile.status}.
-  * Featured Case Studies: ${projects.map((p) => `${p.title} (${p.tech.join(", ")}): ${p.tagline}`).join(" | ")}
-  * ALL Live GitHub Repositories (auto-synced right now): ${liveGitHubRepos || "Check https://github.com/mskb2005"}
-  * Internships: ${internships.map((i) => `${i.company} - ${i.role} (${i.period}, ${i.note})`).join(" | ")}
-  * Communities & Credentials: ${credentials.join(", ")}.
-  * Tech Stack: ${techStack.join(", ")}.
-  * Contact: ${profile.email}, GitHub: ${profile.github}, LinkedIn: ${profile.linkedin}.
-`;
+    const systemPrompt = `You are Muhammad Shakeeb's AI portfolio assistant.
+${modeInstruction}
 
-    const contents = validHistory.map((m) => ({
-      role: m.role === "assistant" ? "model" : "user",
-      parts: [{ text: m.text }],
+CORE PROFILE:
+- Name: Muhammad Shakeeb
+- Education: Second-year B.Sc. student (Computer Science, Chemistry, Physics) at the Open University of Sri Lanka
+- Location: Sri Lanka
+- Contact: mgmshakeeb2005@gmail.com | GitHub: https://github.com/mskb2005 | LinkedIn: https://www.linkedin.com/in/mskb2005
+- Internships:
+  1. SWYNEX Technologies (C Programming Intern, Dec 2026 - Jan 2027, Verified Certificate SWX-CERT-2026-001296, built ISO C11 invoice and inventory suite with 27 passing automated edge-case tests)
+  2. Progree (Web Development Intern, Dec 2026 - Jan 2027, shipped 3 web apps)
+  3. Nexlvr (Software Intern, active cohort finishing Jan 2027)
+- Communities & Credentials: Microsoft Student Ambassadors (Community Influencer), Microsoft Learn Applied Skills: C#, Google Developer Groups (GDG) & GEAR AI Agents track, Diploma in IT (CASED)
+- Key Featured Live Projects:
+  - Story Magic (kids-story-app): AI children's story generator built with Next.js and Gemini API (https://kids-story-app-nu.vercel.app)
+  - Easing Playground: Interactive CSS and animation easing visualizer (https://mskb2005.github.io/easing-playground/)
+  - AI Developer Portfolio (shakeeb-portfolio): This Next.js 16, TypeScript, Tailwind CSS, Framer Motion, and Gemini AI portfolio with live GitHub sync (https://shakeeb-portfolio-azure.vercel.app)
+
+${liveRepos}
+
+RULES:
+- When asked to list Shakeeb's projects, use the live GitHub repository list above so every current public repo is included accurately.
+- Never invent projects, metrics, or links that are not in the data above.
+- Keep answers concise, scannable, and easy to read.`;
+
+    const contents = trimmed.map((msg) => ({
+      role: msg.role === "assistant" ? "model" : "user",
+      parts: [{ text: msg.content }],
     }));
 
     const models = [
@@ -102,7 +130,8 @@ Rules:
       "gemini-flash-lite-latest",
       "gemini-flash-latest",
     ];
-    let lastError = "";
+
+    let replyText = "";
 
     for (const model of models) {
       try {
@@ -119,29 +148,30 @@ Rules:
           }
         );
 
-        if (res.ok) {
-          const data = await res.json();
-          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (reply) {
-            return NextResponse.json({ reply, mode: model });
-          }
-        } else {
-          const errText = await res.text();
-          lastError = `${model} (${res.status}): ${errText.slice(0, 140)}`;
+        if (!res.ok) continue;
+
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) {
+          replyText = text;
+          break;
         }
-      } catch (e) {
-        lastError = `${model}: timed out or network error`;
-        console.error(e);
+      } catch {
+        continue;
       }
     }
 
-    return NextResponse.json({
-      reply: `Could not reach Gemini right now. Details: ${lastError}`,
-    });
-  } catch (err) {
-    console.error("Chat route error:", err);
+    if (!replyText) {
+      return NextResponse.json(
+        { reply: "I hit a quick delay talking to Gemini. Please try again in a moment." },
+        { status: 503 }
+      );
+    }
+
+    return NextResponse.json({ reply: replyText });
+  } catch {
     return NextResponse.json(
-      { reply: "Server error. Check your VS Code terminal." },
+      { reply: "Something went wrong while processing your question." },
       { status: 500 }
     );
   }
