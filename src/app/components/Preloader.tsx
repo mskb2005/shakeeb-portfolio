@@ -5,18 +5,18 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 
 const SESSION_KEY = "shakeeb_intro_seen";
-const TOTAL_DURATION = 5000;
+const TOTAL_DURATION = 8000;
 
 const PHASES = [
   { time: 0, text: "Waking up the AI core..." },
-  { time: 1600, text: "Syncing live GitHub & credentials..." },
-  { time: 3300, text: "Shakeeb's AI portfolio is ready." },
+  { time: 2600, text: "Syncing live GitHub & credentials..." },
+  { time: 5400, text: "Shakeeb's AI portfolio is ready." },
 ];
 
 const STATUS_ITEMS = [
-  { label: "GitHub", delay: 1100 },
-  { label: "Sheet", delay: 2400 },
-  { label: "Gemini AI", delay: 3700 },
+  { label: "GitHub", delay: 1800 },
+  { label: "Sheet", delay: 3900 },
+  { label: "Gemini AI", delay: 6000 },
 ];
 
 export function Preloader() {
