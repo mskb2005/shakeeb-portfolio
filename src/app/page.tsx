@@ -25,6 +25,7 @@ import { UpdatesCard } from "./components/UpdatesCard";
 import { LiveFeaturedWork } from "./components/LiveFeaturedWork";
 import { LiveTechStack } from "./components/LiveTechStack";
 import { ProjectImage } from "./components/ProjectImage";
+import { ContactForm } from "./components/ContactForm";
 import { ContactFooter } from "./components/ContactFooter";
 import {
   credentials,
@@ -313,7 +314,9 @@ export default function Home() {
 </div>
         {/* Gemini AI Assistant Card */}
         <AiAssistantCard />
-
+<div className="md:col-span-12">
+  <ContactForm />
+</div>
         {/* Contact & Footer */}
         <ContactFooter />
       </div>
