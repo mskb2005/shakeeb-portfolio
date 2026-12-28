@@ -7,9 +7,10 @@ const SHEET_CSV_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vQYTXzJkXvk4ukBWdV3d0DbKP_C00M6W1CMUxlk28NMQ2Mu-BRdvF3aV1zuJcjmOu_lCAtYNPQb1I6d/pub?gid=0&single=true&output=csv";
 
 const MODELS = [
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-3.8-flash",
 ];
 
 type IncomingMsg = {
