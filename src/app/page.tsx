@@ -427,8 +427,9 @@ export default function Home() {
         </BentoCard>
 
         {/* Live GitHub Activity Card */}
-        <GitHubCard />
-
+        <div className="md:col-span-12">
+          <GitHubCard />
+        </div>
         {/* Gemini AI Assistant Card */}
         <AiAssistantCard />
 
