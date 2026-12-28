@@ -26,7 +26,7 @@ interface Repo {
 
 const GITHUB_USERNAME = "mskb2005";
 
-export default function GitHubCard() {
+export function GitHubCard() {
   const [repos, setRepos] = useState<Repo[]>([]);
   const [publicRepos, setPublicRepos] = useState<number | null>(null);
   const [followers, setFollowers] = useState<number | null>(null);
@@ -241,3 +241,5 @@ export default function GitHubCard() {
     </div>
   );
 }
+
+export default GitHubCard;
