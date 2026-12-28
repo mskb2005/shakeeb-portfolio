@@ -21,6 +21,7 @@ import { BentoCard } from "./components/BentoCard";
 import { CommandMenu } from "./components/CommandMenu";
 import { GitHubCard } from "./components/GitHubCard";
 import { AiAssistantCard } from "./components/AiAssistantCard";
+import { UpdatesCard } from "./components/UpdatesCard";
 import { ProjectImage } from "./components/ProjectImage";
 import { ContactFooter } from "./components/ContactFooter";
 import {
@@ -430,6 +431,9 @@ export default function Home() {
         <div className="md:col-span-12">
           <GitHubCard />
         </div>
+        <div className="md:col-span-12">
+  <UpdatesCard />
+</div>
         {/* Gemini AI Assistant Card */}
         <AiAssistantCard />
 
