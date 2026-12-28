@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Globe, Star } from "lucide-react";
 import { projects as staticProjects } from "../data/portfolio";
+import { AutoProjectPreview } from "./AutoProjectPreview";
 
 interface GitHubRepo {
   id: number;
@@ -158,6 +159,11 @@ export function LiveFeaturedWork() {
                 className="group flex flex-col justify-between rounded-2xl border border-zinc-800/70 bg-zinc-950/50 p-5 transition hover:border-indigo-500/40 hover:bg-zinc-900/70"
               >
                 <div>
+                    <AutoProjectPreview
+  repoName={repo.name}
+  homepage={liveUrl}
+  title={title}
+/>
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-medium text-indigo-300">
                       {match?.highlight || repo.language}
