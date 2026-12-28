@@ -21,12 +21,15 @@ export function AutoProjectPreview({
       : `https://${homepage.trim()}`
     : "";
 
+  const isThisPortfolio = repoName.toLowerCase() === "shakeeb-portfolio";
   const githubCardUrl = `https://opengraph.githubassets.com/1/${owner}/${repoName}`;
-  const liveShotUrl = cleanUrl
-    ? `https://api.microlink.io/?url=${encodeURIComponent(
-        cleanUrl
-      )}&screenshot=true&meta=false&embed=screenshot.url`
-    : "";
+  const liveShotUrl = isThisPortfolio
+    ? "/opengraph-image"
+    : cleanUrl
+      ? `https://api.microlink.io/?url=${encodeURIComponent(
+          cleanUrl
+        )}&screenshot=true&meta=false&embed=screenshot.url&waitUntil=networkidle2&viewport.width=1280&viewport.height=720`
+      : "";
 
   const [imgSrc, setImgSrc] = useState(liveShotUrl || githubCardUrl);
   const [failedAll, setFailedAll] = useState(false);
