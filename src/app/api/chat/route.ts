@@ -1,3 +1,4 @@
+export const maxDuration = 60;
 import { NextResponse } from "next/server";
 
 const GITHUB_USERNAME = "mskb2005";
