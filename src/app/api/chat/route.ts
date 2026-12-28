@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
 const GITHUB_USERNAME = "mskb2005";
+const SHEET_CSV_URL =
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vQYTXzJkXvk4ukBWdV3d0DbKP_C00M6W1CMUxlk28NMQ2Mu-BRdvF3aV1zuJcjmOu_lCAtYNPQb1I6d/pub?gid=0&single=true&output=csv";
 
 interface RawMessage {
   role?: string;
@@ -14,6 +16,51 @@ interface GitHubRepo {
   language: string | null;
   html_url: string;
   homepage: string | null;
+}
+
+function parseCsvRows(csvText: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < csvText.length; i++) {
+    const ch = csvText[i];
+    const next = csvText[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(cell.trim());
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && next === "\n") i++;
+      row.push(cell.trim());
+      if (row.some((value) => value.length > 0)) {
+        rows.push(row);
+      }
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+
+  row.push(cell.trim());
+  if (row.some((value) => value.length > 0)) {
+    rows.push(row);
+  }
+
+  return rows;
 }
 
 async function getLiveGitHubSummary(): Promise<string> {
@@ -58,6 +105,42 @@ async function getLiveGitHubSummary(): Promise<string> {
   }
 }
 
+async function getLiveUpdatesSummary(): Promise<string> {
+  try {
+    const res = await fetch(SHEET_CSV_URL, {
+      signal: AbortSignal.timeout(3000),
+      next: { revalidate: 300 },
+    });
+
+    if (!res.ok) return "";
+
+    const csvText = await res.text();
+    const rows = parseCsvRows(csvText);
+    if (rows.length <= 1) return "";
+
+    const lines = rows
+      .slice(1)
+      .filter((cols) => (cols[1] || "").length > 0)
+      .map((cols, index) => {
+        const type = cols[0] || "Update";
+        const title = cols[1] || "";
+        const org = cols[2] || "";
+        const date = cols[3] || "";
+        const status = cols[4] || "";
+        const desc = cols[5] || "";
+        const link = cols[7] ? ` | Link: ${cols[7]}` : "";
+        const id = cols[8] ? ` | ID: ${cols[8]}` : "";
+        return `${index + 1}. [${type}] ${title} - ${org} (${date}, ${status}): ${desc}${id}${link}`;
+      });
+
+    return `LIVE INTERNSHIPS, CERTIFICATES & CREDENTIALS (synced from Google Sheet):\n${lines.join(
+      "\n"
+    )}`;
+  } catch {
+    return "";
+  }
+}
+
 export async function POST(req: Request) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
@@ -71,8 +154,6 @@ export async function POST(req: Request) {
     const body = await req.json();
     const mode: string = body.mode || "recruiter";
 
-    // Support both { messages: [...] } and { message: "...", history: [...] },
-    // and both `content` and `text` keys on each message.
     const rawList: RawMessage[] = Array.isArray(body.messages)
       ? body.messages
       : Array.isArray(body.history)
@@ -112,7 +193,6 @@ export async function POST(req: Request) {
       });
     }
 
-    // Merge consecutive messages with the same role for valid Gemini turns
     const contents: { role: "user" | "model"; parts: { text: string }[] }[] = [];
     for (const msg of recent) {
       const role = msg.role === "assistant" ? "model" : "user";
@@ -124,7 +204,10 @@ export async function POST(req: Request) {
       }
     }
 
-    const liveRepos = await getLiveGitHubSummary();
+    const [liveRepos, liveUpdates] = await Promise.all([
+      getLiveGitHubSummary(),
+      getLiveUpdatesSummary(),
+    ]);
 
     let modeInstruction =
       "Speak in a clear, helpful, recruiter-friendly tone. Highlight real results, live links, and verified credentials.";
@@ -144,19 +227,17 @@ CORE PROFILE:
 - Education: Second-year B.Sc. student (Computer Science, Chemistry, Physics) at the Open University of Sri Lanka
 - Location: Sri Lanka
 - Contact: mgmshakeeb2005@gmail.com | GitHub: https://github.com/mskb2005 | LinkedIn: https://www.linkedin.com/in/mskb2005
-- Internships:
-  1. SWYNEX Technologies (C Programming Intern, Dec 2026 - Jan 2027, Verified Certificate SWX-CERT-2026-001296, built ISO C11 invoice and inventory suite with 27 passing automated edge-case tests)
-  2. Progree (Web Development Intern, Dec 2026 - Jan 2027, shipped 3 web apps)
-  3. Nexlvr (Software Intern, active cohort finishing Jan 2027)
-- Communities & Credentials: Microsoft Student Ambassadors (Community Influencer), Microsoft Learn Applied Skills: C#, Google Developer Groups (GDG) & GEAR AI Agents track, Diploma in IT (CASED)
 - Key Featured Live Projects:
   - Story Magic (kids-story-app): AI children's story generator built with Next.js and Gemini API (https://kids-story-app-nu.vercel.app)
   - Easing Playground: Interactive CSS and animation easing visualizer (https://mskb2005.github.io/easing-playground/)
-  - AI Developer Portfolio (shakeeb-portfolio): This Next.js 16, TypeScript, Tailwind CSS, Framer Motion, and Gemini AI portfolio with live GitHub sync (https://shakeeb-portfolio-azure.vercel.app)
+  - AI Developer Portfolio (shakeeb-portfolio): This Next.js 16, TypeScript, Tailwind CSS, Framer Motion, and Gemini AI portfolio with live GitHub and Google Sheet sync (https://shakeeb-portfolio-azure.vercel.app)
+
+${liveUpdates}
 
 ${liveRepos}
 
 RULES:
+- When asked about internships, certificates, or credentials, use the live Google Sheet list above so new rows are included automatically.
 - When asked to list Shakeeb's projects, use the live GitHub repository list above so every current public repo is included accurately.
 - Never invent projects, metrics, or links that are not in the data above.
 - Answer naturally, directly, and concisely.`;
