@@ -30,6 +30,7 @@ async function getLiveGitHubSummary(): Promise<string> {
       `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=100&type=owner`,
       {
         headers,
+        signal: AbortSignal.timeout(3000),
         next: { revalidate: 300 },
       }
     );
@@ -67,20 +68,43 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const messages: ChatMessage[] = Array.isArray(body.messages)
+    const rawMessages: ChatMessage[] = Array.isArray(body.messages)
       ? body.messages
       : [];
     const mode: string = body.mode || "recruiter";
 
-    const trimmed = [...messages];
-    while (trimmed.length > 0 && trimmed[0].role !== "user") {
-      trimmed.shift();
+    // Drop old error messages and make sure history starts with user
+    const cleaned = rawMessages.filter(
+      (msg) =>
+        msg &&
+        typeof msg.content === "string" &&
+        msg.content.trim().length > 0 &&
+        !msg.content.includes("quick delay talking to Gemini")
+    );
+
+    while (cleaned.length > 0 && cleaned[0].role !== "user") {
+      cleaned.shift();
     }
 
-    if (trimmed.length === 0) {
+    // Keep only the latest 10 turns so requests stay fast
+    const recent = cleaned.slice(-10);
+
+    if (recent.length === 0) {
       return NextResponse.json({
         reply: "Ask me anything about Shakeeb's projects, internships, or skills.",
       });
+    }
+
+    // Merge consecutive messages with the same role so Gemini always receives valid alternating turns
+    const contents: { role: "user" | "model"; parts: { text: string }[] }[] = [];
+    for (const msg of recent) {
+      const role = msg.role === "assistant" ? "model" : "user";
+      const last = contents[contents.length - 1];
+      if (last && last.role === role) {
+        last.parts[0].text += `\n${msg.content}`;
+      } else {
+        contents.push({ role, parts: [{ text: msg.content }] });
+      }
     }
 
     const liveRepos = await getLiveGitHubSummary();
@@ -120,18 +144,15 @@ RULES:
 - Never invent projects, metrics, or links that are not in the data above.
 - Keep answers concise, scannable, and easy to read.`;
 
-    const contents = trimmed.map((msg) => ({
-      role: msg.role === "assistant" ? "model" : "user",
-      parts: [{ text: msg.content }],
-    }));
-
     const models = [
       "gemini-2.5-flash-lite",
+      "gemini-2.5-flash",
       "gemini-flash-lite-latest",
       "gemini-flash-latest",
     ];
 
     let replyText = "";
+    let lastError = "";
 
     for (const model of models) {
       try {
@@ -140,7 +161,7 @@ RULES:
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(8000),
+            signal: AbortSignal.timeout(5000),
             body: JSON.stringify({
               system_instruction: { parts: [{ text: systemPrompt }] },
               contents,
@@ -148,7 +169,10 @@ RULES:
           }
         );
 
-        if (!res.ok) continue;
+        if (!res.ok) {
+          lastError = `${model}: HTTP ${res.status}`;
+          continue;
+        }
 
         const data = await res.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -156,14 +180,18 @@ RULES:
           replyText = text;
           break;
         }
-      } catch {
+        lastError = `${model}: empty response`;
+      } catch (err) {
+        lastError = `${model}: ${err instanceof Error ? err.message : "timeout"}`;
         continue;
       }
     }
 
     if (!replyText) {
       return NextResponse.json(
-        { reply: "I hit a quick delay talking to Gemini. Please try again in a moment." },
+        {
+          reply: `Gemini could not reply right now (${lastError || "network error"}). Please try again in a moment.`,
+        },
         { status: 503 }
       );
     }
