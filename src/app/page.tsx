@@ -22,6 +22,8 @@ import { CommandMenu } from "./components/CommandMenu";
 import { GitHubCard } from "./components/GitHubCard";
 import { AiAssistantCard } from "./components/AiAssistantCard";
 import { UpdatesCard } from "./components/UpdatesCard";
+import { LiveFeaturedWork } from "./components/LiveFeaturedWork";
+import { LiveTechStack } from "./components/LiveTechStack";
 import { ProjectImage } from "./components/ProjectImage";
 import { ContactFooter } from "./components/ContactFooter";
 import {
@@ -246,121 +248,10 @@ export default function Home() {
           </div>
         </BentoCard>
 
-        {/* Projects Header + Filter */}
-        <div
-          id="projects"
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 md:col-span-12"
-        >
-          <div className="flex items-center gap-2">
-            <Terminal className="h-5 w-5 text-indigo-400" />
-            <h2 className="text-xl font-semibold text-white">
-              Featured Engineering Work
-            </h2>
-          </div>
-
-          <div className="inline-flex rounded-xl border border-zinc-800 bg-zinc-950 p-1 text-xs font-medium">
-            {(
-              [
-                { id: "all", label: "All Work" },
-                { id: "web-ai", label: "Web & AI" },
-                { id: "systems", label: "C11 Systems" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setFilter(tab.id)}
-                className={`rounded-lg px-3 py-1.5 transition ${
-                  filter === tab.id
-                    ? "bg-indigo-600 text-white"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+       {/* Live Featured Engineering Work (Synced from GitHub Stars) */}
+        <div className="md:col-span-12">
+          <LiveFeaturedWork />
         </div>
-
-        {/* Dynamic Project Cards */}
-        <AnimatePresence mode="popLayout">
-          {filteredProjects.map((project, index) => (
-            <motion.div
-              key={project.slug}
-              layout
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.25 }}
-              className="md:col-span-6"
-            >
-              <BentoCard className="h-full" delay={index * 0.05}>
-                <div className="flex h-full flex-col justify-between gap-5">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
-                        {project.highlight}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <a
-                          href={project.githubUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="rounded-lg border border-zinc-800 p-1.5 text-zinc-400 transition hover:border-zinc-600 hover:text-white"
-                          aria-label={`${project.title} GitHub`}
-                        >
-                          <GithubIcon className="h-4 w-4" />
-                        </a>
-                        {project.liveUrl && (
-                          <a
-                            href={project.liveUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-950 transition hover:bg-white"
-                          >
-                            Live
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-
-                    <ProjectImage src={project.image} alt={project.title} />
-
-                    <div>
-                      <h3 className="text-lg font-semibold text-white">
-                        {project.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-                        {project.tagline}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap gap-2">
-                      {project.tech.map((item) => (
-                        <span
-                          key={item}
-                          className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-1 font-mono text-xs text-zinc-300"
-                        >
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-
-                    <Link
-                      href={`/projects/${project.slug}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 transition hover:text-indigo-300"
-                    >
-                      Read Case Study
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              </BentoCard>
-            </motion.div>
-          ))}
-        </AnimatePresence>
 
         {/* Internships Card */}
         <BentoCard className="md:col-span-6" delay={0.15}>
@@ -393,22 +284,8 @@ export default function Home() {
         {/* Tech Stack & Credentials Card */}
         <BentoCard className="md:col-span-6" delay={0.2}>
           <div id="stack" className="flex h-full flex-col justify-between gap-6">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Code2 className="h-4 w-4 text-indigo-400" />
-                Tech Stack
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {techStack.map((skill) => (
-                  <span
-                    key={skill}
-                    className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-indigo-500/60 hover:text-white"
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </div>
+            <LiveTechStack />
+            
 
             <div>
               <div className="flex items-center gap-2 text-sm font-semibold text-white">
