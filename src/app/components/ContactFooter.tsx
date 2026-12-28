@@ -31,13 +31,13 @@ export function ContactFooter() {
               Email Me
             </a>
             <a
-              href="/resume.pdf"
+              href="/resume"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-indigo-500 hover:text-white"
             >
               <FileText className="h-4 w-4 text-indigo-400" />
-              View Resume (PDF)
+              View Resume
               <ArrowUpRight className="h-4 w-4" />
             </a>
           </div>
