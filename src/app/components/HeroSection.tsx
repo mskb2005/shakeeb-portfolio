@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import LiveArchFlow from "./LiveArchFlow";
 import SriLankaGlobe from "./SriLankaGlobe";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -301,6 +302,7 @@ export function HeroSection() {
             </div>
 
             <div className="space-y-5 p-5">
+              <LiveArchFlow />
               <SriLankaGlobe />
               {/* Live GitHub Push */}
               <div className="space-y-1.5">
