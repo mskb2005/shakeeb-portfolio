@@ -1,152 +1,130 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { Loader2, MessageSquarePlus, Send } from "lucide-react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { ArrowUpRight, BookOpen, Feather, Sparkles } from "lucide-react";
 
-interface Entry {
-  id: string;
+type DiaryEntry = {
+  id: string | number;
   name: string;
-  role: string | null;
+  role?: string | null;
   message: string;
   created_at: string;
-}
+};
 
 export function GuestbookCard() {
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("");
-  const [message, setMessage] = useState("");
-  const [status, setStatus] = useState("");
+  const [entries, setEntries] = useState<DiaryEntry[]>([]);
 
   useEffect(() => {
-    fetch("/api/guestbook")
-      .then((r) => r.json())
-      .then((d: { entries?: Entry[] }) => setEntries(d.entries ?? []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    fetch("/api/guestbook", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.entries)
+          ? data.entries
+          : [];
+        setEntries(list);
+      })
+      .catch(() => {});
   }, []);
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!name.trim() || !message.trim()) return;
-
-    setSubmitting(true);
-    setStatus("");
-
-    try {
-      const res = await fetch("/api/guestbook", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, role, message }),
-      });
-      const data = (await res.json()) as { entry?: Entry; error?: string };
-      if (!res.ok || !data.entry) {
-        setStatus(data.error || "Could not post your note.");
-      } else {
-        setEntries((prev) => [data.entry!, ...prev]);
-        setName("");
-        setRole("");
-        setMessage("");
-        setStatus("Note added to the guestbook.");
-      }
-    } catch {
-      setStatus("Network error. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const latest = entries[0];
 
   return (
-    <section
-      id="guestbook"
-      className="scroll-mt-24 space-y-6 rounded-3xl border border-white/10 bg-zinc-950/70 p-6 sm:p-8"
-    >
-      <div className="space-y-1.5">
-        <div className="inline-flex items-center gap-2 font-mono text-xs text-indigo-300">
-          <MessageSquarePlus className="h-3.5 w-3.5" />
-          <span>LIVE POSTGRESQL GUESTBOOK</span>
-        </div>
-        <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-          Leave a quick note
-        </h2>
-        <p className="max-w-xl text-sm text-zinc-400">
-          Visited the site, reviewed a project, or worked together? Drop a short message stored live in Supabase PostgreSQL.
-        </p>
-      </div>
+    <section id="guestbook" className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.25 }}
+        transition={{ duration: 0.5 }}
+        className="group relative overflow-hidden rounded-3xl border border-white/10 bg-zinc-950/80 p-6 backdrop-blur-md transition hover:border-emerald-400/40 sm:p-8"
+      >
+        {/* Subtle spotlight glow */}
+        <div className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-emerald-500/15 blur-3xl transition duration-500 group-hover:bg-emerald-500/25" />
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <input
-          type="text"
-          required
-          maxLength={60}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Your name"
-          className="rounded-xl border border-white/10 bg-zinc-900/80 px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-indigo-400/60"
-        />
-        <input
-          type="text"
-          maxLength={60}
-          value={role}
-          onChange={(e) => setRole(e.target.value)}
-          placeholder="Role or company (optional)"
-          className="rounded-xl border border-white/10 bg-zinc-900/80 px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-indigo-400/60"
-        />
-        <textarea
-          required
-          rows={2}
-          maxLength={280}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Write a short note..."
-          className="rounded-xl border border-white/10 bg-zinc-900/80 px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-indigo-400/60 sm:col-span-2"
-        />
-        <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
-          <span className="text-xs text-zinc-400">{status}</span>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-medium text-zinc-950 transition hover:bg-zinc-200 disabled:opacity-60"
-          >
-            {submitting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
-            Sign Guestbook
-          </button>
-        </div>
-      </form>
+        <div className="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-12 md:items-center">
+          {/* Left invitation */}
+          <div className="md:col-span-7">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-mono tracking-wider text-emerald-300 uppercase">
+              <Feather className="h-3.5 w-3.5" />
+              <span>Visitor Diary</span>
+              <span className="text-emerald-400/60">/</span>
+              <span>{entries.length} {entries.length === 1 ? "entry" : "entries"}</span>
+            </div>
 
-      <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
-        {loading ? (
-          <p className="text-xs text-zinc-500">Loading guestbook notes...</p>
-        ) : entries.length === 0 ? (
-          <p className="text-xs text-zinc-500">No notes yet. Be the first to sign.</p>
-        ) : (
-          entries.map((entry) => (
-            <div
-              key={entry.id}
-              className="rounded-2xl border border-white/10 bg-zinc-900/50 p-4"
+            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Leave a page in my public diary
+            </h2>
+            <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-400">
+              Share what you think about my portfolio, introduce yourself, or
+              read stories left by other visitors on a dedicated logbook page.
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link
+                href="/guestbook"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-300"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span>Open Visitor Diary</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+              <span className="text-xs font-mono text-zinc-500">
+                Dedicated page / Live PostgreSQL
+              </span>
+            </div>
+          </div>
+
+          {/* Right latest-note teaser */}
+          <div className="md:col-span-5">
+            <Link
+              href="/guestbook"
+              className="block rounded-2xl border border-white/10 bg-[#090d12] p-5 transition hover:border-emerald-400/35"
+              style={{
+                backgroundImage:
+                  "repeating-linear-gradient(transparent, transparent 27px, rgba(255,255,255,0.035) 28px)",
+              }}
             >
-              <p className="text-sm leading-relaxed text-zinc-200">
-                “{entry.message}”
-              </p>
-              <div className="mt-3 flex items-center justify-between gap-2 text-xs text-zinc-500">
-                <span className="truncate font-medium text-zinc-300">
-                  {entry.name}
-                  {entry.role ? ` · ${entry.role}` : ""}
+              <div className="mb-3 flex items-center justify-between text-[11px] font-mono text-zinc-500 uppercase">
+                <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                  <Sparkles className="h-3 w-3" />
+                  Latest entry
                 </span>
-                <span className="shrink-0">
-                  {new Date(entry.created_at).toLocaleDateString()}
+                <span>
+                  {latest
+                    ? new Date(latest.created_at).toLocaleDateString()
+                    : "Open"}
                 </span>
               </div>
-            </div>
-          ))
-        )}
-      </div>
+
+              {latest ? (
+                <>
+                  <p className="line-clamp-3 text-sm leading-7 text-zinc-200">
+                    “{latest.message}”
+                  </p>
+                  <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs">
+                    <span className="font-semibold text-white">{latest.name}</span>
+                    <span className="text-emerald-300">Read all pages</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm leading-7 text-zinc-300">
+                    “The first page is waiting for you. Drop a note about
+                    yourself or your impression of the site.”
+                  </p>
+                  <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs">
+                    <span className="text-zinc-500">Be the first to sign</span>
+                    <span className="text-emerald-300">Write now</span>
+                  </div>
+                </>
+              )}
+            </Link>
+          </div>
+        </div>
+      </motion.div>
     </section>
   );
 }
