@@ -23,7 +23,7 @@ export function AutoProjectPreview({
 
   const isThisPortfolio = repoName.toLowerCase() === "shakeeb-portfolio";
   const githubCardUrl = `https://opengraph.githubassets.com/1/${owner}/${repoName}`;
-  const liveShotUrl = isThisPortfolio || repoName.toLowerCase().includes("easing")
+  const liveShotUrl = repoName.toLowerCase().includes("easing") ? githubCardUrl : isThisPortfolio
     ? "/opengraph-image"
     : cleanUrl
       ? `https://api.microlink.io/?url=${encodeURIComponent(
