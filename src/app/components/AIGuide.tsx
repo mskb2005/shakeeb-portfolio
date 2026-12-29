@@ -277,7 +277,7 @@ export function AIGuide() {
   return (
     <>
       {/* Floating AI Orb + live scroll-aware whisper (bottom right) */}
-      <div className="print:hidden fixed bottom-6 right-5 z-40 flex flex-col items-end gap-2.5 sm:right-6">
+      <div className="print:hidden fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2.5 sm:bottom-6 sm:right-6">
         <AnimatePresence mode="wait">
           {!open && !whisperDismissed && (
             <motion.div
@@ -286,7 +286,7 @@ export function AIGuide() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 6, scale: 0.96 }}
               transition={{ duration: 0.25 }}
-              className="group relative flex max-w-[240px] items-start gap-2 rounded-2xl border border-white/15 bg-zinc-900/90 px-3.5 py-2.5 text-left shadow-xl shadow-black/40 backdrop-blur-md"
+              className="group relative hidden sm:flex max-w-[240px] items-start gap-2 rounded-2xl border border-white/15 bg-zinc-900/90 px-3.5 py-2.5 text-left shadow-xl shadow-black/40 backdrop-blur-md"
             >
               <button
                 type="button"
