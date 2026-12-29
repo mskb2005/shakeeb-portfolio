@@ -1,5 +1,4 @@
 "use client";
-import { ScrollReveal } from "./components/ScrollReveal";
 
 import HeroSection from "./components/HeroSection";
 import GuestbookCard from "./components/GuestbookCard";
@@ -187,7 +186,7 @@ export default function Home() {
         <HeroSection />
 
         {/* 01 / FEATURED WORK (One project at a time) */}
-        <ScrollReveal><section id="projects" className="scroll-mt-24 space-y-8">
+        <section id="projects" className="scroll-mt-24 space-y-8">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="font-mono text-xs font-semibold uppercase tracking-widest text-indigo-400">
@@ -203,10 +202,10 @@ export default function Home() {
           </div>
 
           <LiveFeaturedWork />
-        </section></ScrollReveal>
+        </section>
 
         {/* 02 / EXPERIENCE, CERTIFICATES & CREDENTIALS (Single live source) */}
-        <ScrollReveal><section id="updates" className="scroll-mt-24 space-y-8">
+        <section id="updates" className="scroll-mt-24 space-y-8">
           <div>
             <p className="font-mono text-xs font-semibold uppercase tracking-widest text-indigo-400">
               02 / Experience & Credentials
@@ -217,10 +216,10 @@ export default function Home() {
           </div>
 
           <UpdatesCard />
-        </section></ScrollReveal>
+        </section>
 
         {/* 03 / TECH STACK & OPEN SOURCE ARCHIVE */}
-        <ScrollReveal><section id="github" className="scroll-mt-24 space-y-8">
+        <section id="github" className="scroll-mt-24 space-y-8">
           <div>
             <p className="font-mono text-xs font-semibold uppercase tracking-widest text-indigo-400">
               03 / Open Source & Stack
@@ -234,12 +233,12 @@ export default function Home() {
             <LiveTechStack />
             <GitHubCard />
           </div>
-        </section></ScrollReveal>
+        </section>
 
         {/* 04 / CONTACT */}
         <GuestbookCard />
 
-        <ScrollReveal><section id="contact" className="scroll-mt-24 space-y-8">
+        <section id="contact" className="scroll-mt-24 space-y-8">
           <div>
             <p className="font-mono text-xs font-semibold uppercase tracking-widest text-indigo-400">
               04 / Contact
@@ -251,7 +250,7 @@ export default function Home() {
 
           <ContactForm />
           <ContactFooter />
-        </section></ScrollReveal>
+        </section>
       </main>
 
       {/* Command Menu (Ctrl+K) */}
