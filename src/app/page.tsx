@@ -1,6 +1,7 @@
 "use client";
 
 import HeroSection from "./components/HeroSection";
+import GuestbookCard from "./components/GuestbookCard";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -233,6 +234,8 @@ export default function Home() {
         </section>
 
         {/* 04 / CONTACT */}
+        <GuestbookCard />
+
         <section id="contact" className="scroll-mt-24 space-y-8">
           <div>
             <p className="font-mono text-xs font-semibold uppercase tracking-widest text-indigo-400">
