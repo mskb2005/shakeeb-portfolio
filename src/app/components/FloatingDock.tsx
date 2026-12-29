@@ -19,7 +19,7 @@ const NAV_ITEMS = [
   { label: "Contact", href: "#contact", icon: Mail },
 ];
 
-export default function FloatingDock() {
+export function FloatingDock() {
   function handleJump(
     e: MouseEvent<HTMLAnchorElement>,
     href: string,
@@ -72,3 +72,4 @@ export default function FloatingDock() {
     </nav>
   );
 }
+export default FloatingDock;
