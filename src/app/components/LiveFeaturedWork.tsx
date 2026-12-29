@@ -156,11 +156,11 @@ export function LiveFeaturedWork() {
         return (
           <article
             key={repo.id}
-            className="group grid min-w-0 max-w-full overflow-hidden items-center gap-6 md:gap-8 rounded-3xl border border-white/10 bg-zinc-900/40 p-6 backdrop-blur-sm transition hover:border-indigo-500/30 md:grid-cols-12 md:gap-10 md:p-8"
+            className="group grid grid-cols-1 min-w-0 max-w-full overflow-hidden items-center gap-6 md:gap-8 rounded-3xl border border-white/10 bg-zinc-900/40 p-6 backdrop-blur-sm transition hover:border-indigo-500/30 md:grid-cols-12 md:gap-10 md:p-8"
           >
             {/* Big visual preview side (7 of 12 columns) */}
             <div
-              className={`md:col-span-7 ${isReversed ? "md:order-2" : "md:order-1"}`}
+              className={`min-w-0 md:col-span-7 ${isReversed ? "md:order-2" : "md:order-1"}`}
             >
               <div className="[&>div]:mb-0">
                 <AutoProjectPreview

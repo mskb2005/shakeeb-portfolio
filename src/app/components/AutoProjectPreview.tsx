@@ -43,7 +43,7 @@ export function AutoProjectPreview({
   }
 
   return (
-    <div className="mb-4 overflow-hidden rounded-xl border border-white/10 bg-zinc-950/90 shadow-lg shadow-black/30">
+    <div className="mb-4 w-full max-w-full min-w-0 overflow-hidden rounded-xl border border-white/10 bg-zinc-950/90 shadow-lg shadow-black/30">
       {/* Mini browser top bar */}
       <div className="flex items-center gap-2 border-b border-white/10 bg-zinc-900/90 px-3 py-1.5">
         <div className="flex items-center gap-1.5">
@@ -51,7 +51,7 @@ export function AutoProjectPreview({
           <span className="h-2 w-2 rounded-full bg-amber-400/80" />
           <span className="h-2 w-2 rounded-full bg-emerald-400/80" />
         </div>
-        <div className="ml-1 truncate rounded bg-zinc-950/80 px-2 py-0.5 font-mono text-[10px] text-zinc-400">
+        <div className="ml-1 min-w-0 flex-1 truncate rounded bg-zinc-950/80 px-2 py-0.5 font-mono text-[10px] text-zinc-400">
           {displayHost}
         </div>
       </div>
