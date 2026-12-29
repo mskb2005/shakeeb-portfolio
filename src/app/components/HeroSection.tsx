@@ -2,12 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
   Clock,
+  Compass,
   FileText,
   GitBranch,
+  Layers,
   Mail,
+  Terminal,
 } from "lucide-react";
 
 type Lens = "recruiter" | "engineer" | "quick";
@@ -15,17 +19,25 @@ type Lens = "recruiter" | "engineer" | "quick";
 const LENS_COPY: Record<Lens, { label: string; text: string }> = {
   recruiter: {
     label: "Recruiter",
-    text: "Second-year Computer Science student at the Open University of Sri Lanka, currently building production web apps and ISO C11 systems across internships at SWYNEX, Progree, and Nexlvr. Focused on clean code, reliable delivery, and software people actually use.",
+    text: "Second-year Computer Science student at the Open University of Sri Lanka, shipping production web apps and ISO C11 systems across internships at SWYNEX, Progree, and Nexlvr. Focused on clean code, reliable delivery, and software people actually use.",
   },
   engineer: {
     label: "Engineer",
-    text: "I build across the stack with Next.js, TypeScript, and Tailwind CSS on the web, and strict ISO C11 with file persistence and automated edge-case testing on the systems side. Every project below syncs live from GitHub.",
+    text: "I work across the stack: Next.js, TypeScript, and Tailwind CSS on the web, plus strict ISO C11 with file persistence and 27 automated edge-case checks on the systems side. Every project below syncs live from GitHub.",
   },
   quick: {
     label: "Quick",
     text: "CS student and software intern in Sri Lanka building full-stack web apps, ISO C11 tools, and live AI products.",
   },
 };
+
+const ACTIVE_ROLES = [
+  { company: "SWYNEX Technologies", role: "C Programming Intern", dot: "bg-indigo-400" },
+  { company: "Progree", role: "Web Development Intern", dot: "bg-sky-400" },
+  { company: "Nexlvr", role: "Software Intern", dot: "bg-emerald-400" },
+];
+
+const CORE_STACK = ["Next.js 16", "TypeScript", "ISO C11", "Tailwind CSS", "AI APIs"];
 
 interface LatestCommit {
   repo: string;
@@ -145,127 +157,235 @@ export function HeroSection() {
   }, []);
 
   return (
-    <section id="hero" className="scroll-mt-24 pt-6 sm:pt-10">
-      <div className="max-w-3xl space-y-7">
-        {/* Status + Live Clock */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-400">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-medium text-emerald-300">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-            Open for Software Internships
-          </span>
-          {clock && (
-            <span className="inline-flex items-center gap-1.5 font-mono text-zinc-400">
-              <Clock className="h-3.5 w-3.5 text-zinc-500" />
-              Sri Lanka · {clock}
+    <section
+      id="hero"
+      className="relative scroll-mt-24 overflow-hidden rounded-3xl border border-white/10 bg-zinc-950/70 px-6 py-10 sm:px-10 sm:py-14"
+    >
+      {/* Subtle architectural grid and ambient spotlight */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_15%,rgba(99,102,241,0.18),transparent_48%),radial-gradient(circle_at_85%_80%,rgba(56,189,248,0.12),transparent_45%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-25 [background-image:radial-gradient(rgba(255,255,255,0.22)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_85%)]"
+      />
+
+      <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        {/* Left 7 columns: Identity, Interactive Lens, Primary Actions */}
+        <div className="min-w-0 space-y-6 lg:col-span-7">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-medium text-emerald-300">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              Open for Software Internships
             </span>
-          )}
-        </div>
-
-        {/* Name + Role */}
-        <div className="space-y-2">
-          <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-6xl">
-            Muhammad Shakeeb
-          </h1>
-          <p className="text-lg font-medium text-zinc-400 sm:text-xl">
-            Software & Full-Stack Developer
-          </p>
-        </div>
-
-        {/* Idea 1: Visitor Lens Switcher */}
-        <div className="space-y-3.5">
-          <div
-            role="tablist"
-            aria-label="Choose intro style"
-            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-zinc-900/70 p-1"
-          >
-            {(["recruiter", "engineer", "quick"] as Lens[]).map((key) => {
-              const active = lens === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setLens(key)}
-                  className={
-                    active
-                      ? "rounded-full bg-white px-3.5 py-1 text-xs font-medium text-zinc-950 transition"
-                      : "rounded-full px-3.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-white"
-                  }
-                >
-                  {LENS_COPY[key].label}
-                </button>
-              );
-            })}
+            {clock && (
+              <span className="inline-flex items-center gap-1.5 font-mono text-zinc-400">
+                <Clock className="h-3.5 w-3.5 text-zinc-500" />
+                Sri Lanka · {clock}
+              </span>
+            )}
           </div>
 
-          <p className="max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg">
-            {LENS_COPY[lens].text}
-          </p>
+          <div className="space-y-3">
+            <h1 className="bg-gradient-to-b from-white via-white to-zinc-400 bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl lg:text-6xl">
+              Muhammad Shakeeb
+            </h1>
+            <p className="text-lg font-medium text-zinc-300 sm:text-xl">
+              Building fast web apps, ISO C11 systems, and live AI tools.
+            </p>
+          </div>
+
+          {/* Visitor Lens Switcher */}
+          <div className="space-y-3.5">
+            <div
+              role="tablist"
+              aria-label="Choose intro style"
+              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-zinc-900/90 p-1"
+            >
+              {(["recruiter", "engineer", "quick"] as Lens[]).map((key) => {
+                const active = lens === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setLens(key)}
+                    className={`relative rounded-full px-3.5 py-1 text-xs font-medium transition ${
+                      active ? "text-zinc-950" : "text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="hero-lens-pill"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-white"
+                      />
+                    )}
+                    <span className="relative z-10">{LENS_COPY[key].label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="min-h-[84px]">
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={lens}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                  className="max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base"
+                >
+                  {LENS_COPY[lens].text}
+                </motion.p>
+              </AnimatePresence>
+            </div>
+          </div>
+
+          {/* Action Row */}
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Link
+              href="/resume"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-zinc-950 shadow-lg shadow-white/10 transition hover:bg-zinc-200"
+            >
+              <FileText className="h-4 w-4" />
+              View Resume
+            </Link>
+            <a
+              href="#contact"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white"
+            >
+              <Mail className="h-4 w-4" />
+              Get in touch
+            </a>
+            <a
+              href="https://github.com/mskb2005"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-full border border-white/10 px-4 py-2.5 text-sm text-zinc-400 transition hover:border-white/25 hover:text-white"
+            >
+              GitHub
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href="https://www.linkedin.com/in/mskb2005"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-full border border-white/10 px-4 py-2.5 text-sm text-zinc-400 transition hover:border-white/25 hover:text-white"
+            >
+              LinkedIn
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
 
-        {/* Action Links */}
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Link
-            href="/resume"
-            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-zinc-950 transition hover:bg-zinc-200"
-          >
-            <FileText className="h-4 w-4" />
-            View Resume
-          </Link>
-          <a
-            href="#contact"
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/80 px-5 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white"
-          >
-            <Mail className="h-4 w-4" />
-            Get in touch
-          </a>
-          <a
-            href="https://github.com/mskb2005"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-4 py-2.5 text-sm text-zinc-400 transition hover:border-white/25 hover:text-white"
-          >
-            <ArrowUpRight className="h-3.5 w-3.5" />
-            GitHub
-          </a>
-          <a
-            href="https://www.linkedin.com/in/mskb2005"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-4 py-2.5 text-sm text-zinc-400 transition hover:border-white/25 hover:text-white"
-          >
-            <ArrowUpRight className="h-3.5 w-3.5" />
-            LinkedIn
-          </a>
-        </div>
+        {/* Right 5 columns: Live Engineering Panel */}
+        <div className="min-w-0 lg:col-span-5">
+          <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/75 shadow-2xl shadow-black/50 backdrop-blur-xl">
+            <div className="h-px w-full bg-gradient-to-r from-transparent via-indigo-400/60 to-transparent" />
 
-        {/* Idea 2: Live GitHub Heartbeat Line */}
-        <div className="border-t border-white/10 pt-5">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400">
-            <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-zinc-300">
-              <GitBranch className="h-3.5 w-3.5 text-indigo-400" />
-              Latest push:
-            </span>
-            {commit ? (
-              <a
-                href={commit.url}
-                target="_blank"
-                rel="noreferrer"
-                className="group inline-flex min-w-0 max-w-full items-center gap-1.5 text-zinc-300 transition hover:text-white"
+            {/* Panel Header */}
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <div className="flex items-center gap-2 font-mono text-xs text-zinc-400">
+                <Terminal className="h-3.5 w-3.5 text-indigo-400" />
+                <span>shakeeb.dev / live</span>
+              </div>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                synced
+              </span>
+            </div>
+
+            <div className="space-y-5 p-5">
+              {/* Live GitHub Push */}
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                  <GitBranch className="h-3.5 w-3.5 text-indigo-400" />
+                  <span>Latest GitHub Push</span>
+                </div>
+                {commit ? (
+                  <a
+                    href={commit.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group block rounded-xl border border-white/10 bg-zinc-950/70 p-3 transition hover:border-indigo-400/40"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-mono text-xs font-medium text-indigo-300 group-hover:underline">
+                        {commit.repo}
+                      </span>
+                      <span className="shrink-0 font-mono text-[11px] text-zinc-500">
+                        {commit.when}
+                      </span>
+                    </div>
+                    <p className="mt-1 truncate text-xs text-zinc-400">
+                      “{commit.message}”
+                    </p>
+                  </a>
+                ) : (
+                  <div className="rounded-xl border border-white/10 bg-zinc-950/70 p-3 text-xs text-zinc-500">
+                    Syncing live from GitHub...
+                  </div>
+                )}
+              </div>
+
+              {/* Active Internships */}
+              <div className="space-y-2">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                  Current Internships
+                </div>
+                <div className="space-y-2">
+                  {ACTIVE_ROLES.map((item) => (
+                    <div
+                      key={item.company}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 text-xs"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.dot}`} />
+                        <span className="truncate font-medium text-zinc-200">
+                          {item.company}
+                        </span>
+                      </div>
+                      <span className="shrink-0 text-zinc-400">{item.role}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Core Stack */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                  <Layers className="h-3.5 w-3.5 text-zinc-500" />
+                  <span>Core Stack</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {CORE_STACK.map((tech) => (
+                    <span
+                      key={tech}
+                      className="rounded-md border border-white/10 bg-zinc-950/80 px-2.5 py-1 font-mono text-[11px] text-zinc-300"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Panel Footer */}
+            <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-zinc-950/60 px-5 py-3 text-xs">
+              <span className="truncate text-zinc-500">OUSL · B.Sc. Computer Science</span>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent("open-ai-guide"))}
+                className="inline-flex shrink-0 items-center gap-1.5 font-medium text-indigo-300 transition hover:text-indigo-200"
               >
-                <span className="shrink-0 font-mono text-indigo-300 group-hover:underline">
-                  {commit.repo}
-                </span>
-                <span className="truncate text-zinc-400">
-                  “{commit.message}”
-                </span>
-                <span className="shrink-0 text-zinc-500">· {commit.when}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-zinc-500 group-hover:text-white" />
-              </a>
-            ) : (
-              <span className="text-zinc-500">Syncing live from GitHub...</span>
-            )}
+                <Compass className="h-3.5 w-3.5" />
+                20s Tour
+              </button>
+            </div>
           </div>
         </div>
       </div>
