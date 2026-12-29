@@ -338,7 +338,7 @@ export function AIGuide() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setOpen(false)}
-              className="print:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] sm:bg-black/25"
+              className="print:hidden fixed inset-0 z-[90] bg-black/50 backdrop-blur-[2px] sm:bg-black/25"
             />
 
             <motion.aside
@@ -346,7 +346,7 @@ export function AIGuide() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 28, stiffness: 280 }}
-              className="print:hidden fixed bottom-0 right-0 top-0 z-50 flex w-full max-w-[420px] flex-col border-l border-white/10 bg-zinc-950/95 shadow-2xl shadow-black/70 backdrop-blur-xl"
+              className="print:hidden fixed bottom-0 right-0 top-0 z-[100] flex w-full max-w-[420px] flex-col border-l border-white/10 bg-zinc-950/95 shadow-2xl shadow-black/70 backdrop-blur-xl"
             >
               {/* Header */}
               <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
