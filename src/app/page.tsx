@@ -135,6 +135,7 @@ export default function Home() {
             >
               Resume
             </Link>
+            <Link href="/guestbook" className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300 transition hover:border-emerald-400/60 hover:bg-emerald-500/20 hover:text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />Diary</Link>
             <a href="#contact" className="transition hover:text-white">
               Contact
             </a>
@@ -157,6 +158,7 @@ export default function Home() {
               <FileText className="h-3 w-3" />
               <span>Resume</span>
             </Link>
+          <Link href="/guestbook" className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-medium text-emerald-300 transition hover:bg-emerald-500/20 md:hidden"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /><span>Diary</span></Link>
 
             <button
               type="button"
