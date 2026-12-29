@@ -156,7 +156,7 @@ export function LiveFeaturedWork() {
         return (
           <article
             key={repo.id}
-            className="group grid items-center gap-8 rounded-3xl border border-white/10 bg-zinc-900/40 p-6 backdrop-blur-sm transition hover:border-indigo-500/30 md:grid-cols-12 md:gap-10 md:p-8"
+            className="group grid min-w-0 max-w-full overflow-hidden items-center gap-6 md:gap-8 rounded-3xl border border-white/10 bg-zinc-900/40 p-6 backdrop-blur-sm transition hover:border-indigo-500/30 md:grid-cols-12 md:gap-10 md:p-8"
           >
             {/* Big visual preview side (7 of 12 columns) */}
             <div
@@ -173,7 +173,7 @@ export function LiveFeaturedWork() {
 
             {/* Spacious story & actions side (5 of 12 columns) */}
             <div
-              className={`flex flex-col justify-center space-y-5 md:col-span-5 ${
+              className={`flex min-w-0 flex-col justify-center space-y-5 md:col-span-5 ${
                 isReversed ? "md:order-1" : "md:order-2"
               }`}
             >
