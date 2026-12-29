@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -30,44 +30,61 @@ export function FloatingDock() {
   const router = useRouter();
   const onDiary = pathname === "/guestbook";
   const [activeId, setActiveId] = useState<string>("hero");
+  const lockUntilRef = useRef<number>(0);
 
   useEffect(() => {
     if (pathname !== "/") return;
 
-    const ids = NAV_ITEMS.map((item) => item.id);
-    const elements = ids
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => Boolean(el));
+    let raf = 0;
 
-    if (elements.length === 0) return;
+    const updateActive = () => {
+      raf = 0;
+      if (Date.now() < lockUntilRef.current) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target?.id) {
-          setActiveId(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-30% 0px -55% 0px",
-        threshold: [0.05, 0.25, 0.5],
+      // If near the very bottom of the page, highlight Contact
+      const nearBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 80;
+      if (nearBottom) {
+        setActiveId("contact");
+        return;
       }
-    );
 
-    elements.forEach((el) => observer.observe(el));
+      // If near the top, highlight Home
+      if (window.scrollY < 120) {
+        setActiveId("hero");
+        return;
+      }
+
+      // Pick the last section whose top has passed 38% down the screen
+      const triggerY = window.innerHeight * 0.38;
+      let current = "hero";
+
+      for (const item of NAV_ITEMS) {
+        const el = document.getElementById(item.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= triggerY) {
+          current = item.id;
+        }
+      }
+
+      setActiveId(current);
+    };
 
     const onScroll = () => {
-      if (window.scrollY < 100) {
-        setActiveId("hero");
+      if (!raf) {
+        raf = window.requestAnimationFrame(updateActive);
       }
     };
+
+    updateActive();
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
 
     return () => {
-      observer.disconnect();
+      if (raf) window.cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
     };
   }, [pathname]);
 
@@ -76,11 +93,12 @@ export function FloatingDock() {
     href: string,
     targetId?: string
   ) => {
-    // Same-page section jump
+    // Same-page section jump (lock scroll-spy briefly so the pill does not bounce)
     if (pathname === "/" && targetId) {
       const el = document.getElementById(targetId);
       if (el) {
         e.preventDefault();
+        lockUntilRef.current = Date.now() + 750;
         setActiveId(targetId);
         el.scrollIntoView({ behavior: "smooth", block: "start" });
         return;
@@ -100,6 +118,7 @@ export function FloatingDock() {
   return (
     <nav
       aria-label="Quick navigation"
+      style={{ viewTransitionName: "floating-dock" }}
       className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2"
     >
       <div className="flex items-center gap-1 rounded-full border border-white/15 bg-zinc-950/85 px-2.5 py-2 shadow-[0_12px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:gap-1.5 sm:px-3">
