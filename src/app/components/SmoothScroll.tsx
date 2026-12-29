@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-import Lenis from "lenis";
 import { motion, useScroll, useSpring } from "framer-motion";
 
 export function SmoothScroll() {
@@ -11,25 +9,6 @@ export function SmoothScroll() {
     damping: 26,
     restDelta: 0.001,
   });
-
-  useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.15,
-      smoothWheel: true,
-    });
-
-    let rafId = 0;
-    function raf(time: number) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
-    };
-  }, []);
 
   return (
     <motion.div
