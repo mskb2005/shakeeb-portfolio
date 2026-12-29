@@ -38,7 +38,7 @@ export async function POST(req: Request) {
       .select("id, name, role, message, created_at")
       .single();
 
-    if (error || !data) return NextResponse.json({ error: "Could not save note." }, { status: 500 });
+    if (error || !data) return NextResponse.json({ error: error?.message || "Could not save note." }, { status: 500 });
     return NextResponse.json({ entry: data }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
