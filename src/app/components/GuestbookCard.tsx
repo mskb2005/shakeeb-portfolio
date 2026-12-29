@@ -65,9 +65,9 @@ export function GuestbookCard() {
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 href="/guestbook"
-                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-300"
+                className="inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-gradient-to-r from-violet-600/85 via-fuchsia-600/80 to-amber-500/85 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(217,70,239,0.35)] transition hover:brightness-110"
               >
-                <BookOpen className="h-4 w-4" />
+                <BookOpen className="h-4 w-4 text-amber-200 drop-shadow-[0_0_8px_rgba(253,224,71,0.95)]" />
                 <span>Open Visitor Diary</span>
                 <ArrowUpRight className="h-4 w-4" />
               </Link>

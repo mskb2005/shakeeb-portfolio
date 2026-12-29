@@ -135,7 +135,7 @@ export default function Home() {
             >
               Resume
             </Link>
-            <Link href="/guestbook" className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300 transition hover:border-emerald-400/60 hover:bg-emerald-500/20 hover:text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />Diary</Link>
+            <Link href="/guestbook" className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-gradient-to-r from-violet-500/20 via-fuchsia-500/15 to-amber-500/20 px-2.5 py-1.5 text-[11px] font-medium text-amber-200 shadow-[0_0_14px_rgba(245,158,11,0.22)] transition hover:border-amber-300/80 md:hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.95)]"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Diary</span></Link>
             <a href="#contact" className="transition hover:text-white">
               Contact
             </a>
@@ -158,7 +158,7 @@ export default function Home() {
               <FileText className="h-3 w-3" />
               <span>Resume</span>
             </Link>
-          <Link href="/guestbook" className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-medium text-emerald-300 transition hover:bg-emerald-500/20 md:hidden"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /><span>Diary</span></Link>
+          <Link href="/guestbook" className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-gradient-to-r from-violet-500/20 via-fuchsia-500/15 to-amber-500/20 px-2.5 py-1.5 text-[11px] font-medium text-amber-200 shadow-[0_0_14px_rgba(245,158,11,0.22)] transition hover:border-amber-300/80 md:hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.95)]"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Diary</span></Link>
 
             <button
               type="button"
