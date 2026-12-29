@@ -2,24 +2,74 @@ import { NextResponse } from "next/server";
 
 export const maxDuration = 60;
 
-const GITHUB_USERNAME = "mskb2005";
-const SHEET_CSV_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vQYTXzJkXvk4ukBWdV3d0DbKP_C00M6W1CMUxlk28NMQ2Mu-BRdvF3aV1zuJcjmOu_lCAtYNPQb1I6d/pub?gid=0&single=true&output=csv";
-
-const MODELS = [
+const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
   "gemini-3.6-flash",
   "gemini-3.8-flash",
 ];
 
-type IncomingMsg = {
-  role?: string;
-  content?: string;
-  text?: string;
-};
+const GROQ_MODELS = [
+  "llama-3.3-70b-versatile",
+  "llama-3.1-8b-instant",
+  "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
+];
 
-async function fetchGitHubSummary(): Promise<string> {
+const SHEET_CSV_URL =
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vQYTXzJkXvk4ukBWdV3d0DbKP_C00M6W1CMUxlk28NMQ2Mu-BRdvF3aV1zuJcjmOu_lCAtYNPQb1I6d/pub?gid=0&single=true&output=csv";
+
+type ChatRole = "user" | "assistant";
+
+interface ChatMessage {
+  role: ChatRole;
+  content: string;
+}
+
+function cleanMarkdown(text: string): string {
+  return text
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function normalizeMessages(body: Record<string, unknown>): ChatMessage[] {
+  const rawList = Array.isArray(body.messages)
+    ? body.messages
+    : Array.isArray(body.history)
+      ? body.history
+      : [];
+
+  const parsed: ChatMessage[] = [];
+
+  for (const item of rawList) {
+    if (!item || typeof item !== "object") continue;
+    const msg = item as Record<string, unknown>;
+    const rawRole = String(msg.role ?? "").toLowerCase();
+    const role: ChatRole =
+      rawRole === "assistant" || rawRole === "model" ? "assistant" : "user";
+    const text = String(msg.content ?? msg.text ?? "").trim();
+    if (text) {
+      parsed.push({ role, content: text });
+    }
+  }
+
+  if (typeof body.message === "string" && body.message.trim()) {
+    parsed.push({ role: "user", content: body.message.trim() });
+  }
+
+  const firstUserIndex = parsed.findIndex((m) => m.role === "user");
+  const trimmed = firstUserIndex >= 0 ? parsed.slice(firstUserIndex) : parsed;
+  return trimmed.slice(-12);
+}
+
+async function fetchLiveContext(): Promise<string> {
+  const parts: string[] = [];
+
   try {
     const headers: Record<string, string> = {
       Accept: "application/vnd.github+json",
@@ -27,195 +77,253 @@ async function fetchGitHubSummary(): Promise<string> {
     if (process.env.GITHUB_TOKEN) {
       headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
     }
+    const ghRes = await fetch(
+      "https://api.github.com/users/mskb2005/repos?sort=updated&per_page=15",
+      { headers, next: { revalidate: 300 } }
+    );
+    if (ghRes.ok) {
+      const repos = (await ghRes.json()) as Array<Record<string, unknown>>;
+      const list = repos
+        .filter((r) => !r.fork && !r.private)
+        .slice(0, 12)
+        .map((r) => {
+          const name = String(r.name ?? "");
+          const lang = String(r.language ?? "N/A");
+          const desc = String(r.description ?? "").trim();
+          const stars = Number(r.stargazers_count ?? 0);
+          const home = String(r.homepage ?? "").trim();
+          return `- ${name} (${lang}, ${stars} stars)${desc ? `: ${desc}` : ""}${home ? ` | Live: ${home}` : ""}`;
+        })
+        .join("\n");
+      if (list) parts.push(`LIVE GITHUB REPOS:\n${list}`);
+    }
+  } catch {
+    // Continue with base profile if GitHub is slow.
+  }
+
+  try {
+    const sheetRes = await fetch(SHEET_CSV_URL, { next: { revalidate: 300 } });
+    if (sheetRes.ok) {
+      const csv = await sheetRes.text();
+      if (csv.trim()) {
+        parts.push(`LIVE UPDATES SHEET (CSV):\n${csv.slice(0, 2500)}`);
+      }
+    }
+  } catch {
+    // Continue with base profile if Sheet fetch fails.
+  }
+
+  return parts.join("\n\n");
+}
+
+function buildSystemPrompt(mode: string, liveContext: string): string {
+  const modeNote =
+    mode === "tech"
+      ? "Mode: Tech Deep-Dive. Focus on stack, architecture, languages, C11/Next.js/TypeScript details, and engineering choices."
+      : mode === "free"
+        ? "Mode: Free Chat. Answer naturally and helpfully about Shakeeb, his work, or general coding topics."
+        : "Mode: Recruiter. Give short, sharp, hiring-focused answers highlighting proof of work, internships, skills, and how to contact Shakeeb.";
+
+  return `You are Shakeeb's live AI portfolio guide.
+
+${modeNote}
+
+STRICT OUTPUT RULES:
+- Reply in plain text only.
+- Do NOT use markdown like **bold**, *italic*, headings (#), or [text](url) links.
+- Put plain URLs directly when needed (for example: https://shakeeb-portfolio-azure.vercel.app).
+- Keep answers short, clear, and direct (usually 3 to 6 short lines).
+- Do NOT invent fake numbers, jobs, or private details.
+
+PROFILE:
+- Name: Muhammad Shakeeb
+- Education: Second-year B.Sc. student (Computer Science, Chemistry, Physics) at the Open University of Sri Lanka. Also completed a Diploma in Information Technology at CASED Pvt Ltd (2026).
+- Location: Batticaloa District, Sri Lanka
+- Email: mgmshakeeb2005@gmail.com
+- Portfolio: https://shakeeb-portfolio-azure.vercel.app
+- Resume: https://shakeeb-portfolio-azure.vercel.app/resume
+- GitHub: https://github.com/mskb2005
+- LinkedIn: https://www.linkedin.com/in/mskb2005
+
+EXPERIENCE & CREDENTIALS:
+- SWYNEX Technologies: C Programming Intern (Dec 2026 to Jan 2027), verified certificate SWX-CERT-2026-001296. Built ISO C11 invoice/inventory CLI suite with 27 edge-case checks.
+- Progree: Web Development Intern (ending Jan 2027). Built portfolio, task dashboard, and e-commerce web apps.
+- Nexlvr: Software Intern (ending Jan 2027).
+- Microsoft Student Ambassadors: Community Influencer.
+- Microsoft Learn: Applied Skills in C# (Dec 2026).
+- Google Developer Groups (GDG): Member and GEAR AI Agents Track (Dec 2026).
+
+KEY PROJECTS:
+- shakeeb-portfolio: Next.js 16, TypeScript, Tailwind CSS v4, Framer Motion, live GitHub/Sheet sync, and this AI Guide. Live: https://shakeeb-portfolio-azure.vercel.app
+- kids-story-app (Story Magic): Public interactive kids story web app. Live: https://kids-story-app-nu.vercel.app
+- easing-playground: Interactive animation easing playground. Live: https://mskb2005.github.io/easing-playground/
+
+${liveContext}`.trim();
+}
+
+async function callGeminiModel(
+  model: string,
+  apiKey: string,
+  systemPrompt: string,
+  messages: ChatMessage[]
+): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const contents = messages.map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.content }],
+    }));
 
     const res = await fetch(
-      `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=20`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
-        headers,
-        next: { revalidate: 300 },
-        signal: AbortSignal.timeout(3500),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: {
+            temperature: 0.5,
+            maxOutputTokens: 500,
+          },
+        }),
       }
     );
 
-    if (!res.ok) return "";
-    const repos = (await res.json()) as Array<{
-      name: string;
-      description: string | null;
-      language: string | null;
-      html_url: string;
-      homepage: string | null;
-      stargazers_count: number;
-    }>;
+    if (!res.ok) {
+      throw new Error(`${model}: HTTP ${res.status}`);
+    }
 
-    return repos
-      .slice(0, 12)
-      .map(
-        (r) =>
-          `- ${r.name} (${r.language || "Code"}, ${r.stargazers_count} stars): ${r.description || "No description"} | ${r.homepage || r.html_url}`
-      )
-      .join("\n");
-  } catch {
-    return "";
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const text =
+      data.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text ?? "")
+        .join("")
+        .trim() ?? "";
+
+    if (!text) throw new Error(`${model}: empty`);
+    return text;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-async function fetchSheetSummary(): Promise<string> {
+async function callGroqModel(
+  model: string,
+  apiKey: string,
+  systemPrompt: string,
+  messages: ChatMessage[]
+): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+
   try {
-    const res = await fetch(SHEET_CSV_URL, {
-      next: { revalidate: 300 },
-      signal: AbortSignal.timeout(3500),
+    const isReasoningModel = model.includes("gpt-oss");
+    const payload: Record<string, unknown> = {
+      model,
+      messages: [{ role: "system", content: systemPrompt }, ...messages],
+      temperature: 0.5,
+      max_completion_tokens: isReasoningModel ? 1200 : 500,
+    };
+
+    if (isReasoningModel) {
+      payload.reasoning_effort = "low";
+    }
+
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      signal: controller.signal,
+      body: JSON.stringify(payload),
     });
-    if (!res.ok) return "";
-    const csv = await res.text();
-    return csv.split(/\r?\n/).slice(0, 20).join("\n");
-  } catch {
-    return "";
+
+    if (!res.ok) {
+      throw new Error(`${model}: HTTP ${res.status}`);
+    }
+
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const text = data.choices?.[0]?.message?.content?.trim() ?? "";
+
+    if (!text) throw new Error(`${model}: empty`);
+    return text;
+  } finally {
+    clearTimeout(timer);
   }
-}
-
-function buildSystemPrompt(mode: string, github: string, sheet: string): string {
-  const modeNote =
-    mode === "tech"
-      ? "Focus on architecture, stack, C11/Next.js engineering choices, and implementation details."
-      : mode === "free"
-        ? "Answer warmly, naturally, and concisely about anything related to Shakeeb."
-        : "Write for a busy recruiter: highlight impact, live projects, internships, verified credentials, and readiness for software/AI internships.";
-
-  return `You are Shakeeb's live AI portfolio guide for Muhammad Shakeeb (second-year B.Sc. Computer Science student at Open University of Sri Lanka, based in Valaichenai, Sri Lanka).
-Email: mgmshakeeb2005@gmail.com | GitHub: https://github.com/mskb2005 | LinkedIn: https://www.linkedin.com/in/mskb2005 | Portfolio: https://shakeeb-portfolio-azure.vercel.app | Live Resume: https://shakeeb-portfolio-azure.vercel.app/resume
-
-Mode: ${mode}. ${modeNote}
-Keep replies short, clear, and helpful (2 to 4 short sentences or a few concise bullets). Never make up facts.
-
-Live GitHub Repos:
-${github || "Unavailable right now; refer to shakeeb-portfolio, easing-playground, kids-story-app, and SWYNEX C11 repos."}
-
-Live Internships & Credentials (Google Sheet CSV):
-${sheet || "SWYNEX Technologies (C Programming Intern, SWX-CERT-2026-001296), Progree (Web Development Intern), Nexlvr (Software Intern), Microsoft Student Ambassadors (Community Influencer), Microsoft Learn Applied Skills: C#, GDG Member & GEAR AI Agents Track, CASED Diploma in IT."}`;
 }
 
 export async function POST(req: Request) {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
+    const body = (await req.json()) as Record<string, unknown>;
+    const mode = String(body.mode ?? "recruiter").toLowerCase();
+    const messages = normalizeMessages(body);
+
+    if (messages.length === 0) {
       return NextResponse.json(
-        { error: "GEMINI_API_KEY is missing in environment variables." },
-        { status: 500 }
+        { reply: "Ask me anything about Shakeeb, his projects, or his internships." },
+        { status: 400 }
       );
     }
 
-    const body = await req.json();
-    const mode = String(body?.mode ?? "recruiter");
-    const directMessage = String(body?.message ?? "").trim();
+    const liveContext = await fetchLiveContext();
+    const systemPrompt = buildSystemPrompt(mode, liveContext);
 
-    const rawList: IncomingMsg[] = Array.isArray(body?.messages)
-      ? body.messages
-      : Array.isArray(body?.history)
-        ? body.history
-        : [];
+    const geminiKey = process.env.GEMINI_API_KEY?.trim();
+    const groqKey = process.env.GROQ_API_KEY?.trim();
 
-    // Filter out error bubbles and convert to Gemini roles
-    const cleaned = rawList
-      .map((m) => ({
-        role: m?.role === "user" ? "user" : "model",
-        text: String(m?.content ?? m?.text ?? "").trim(),
-      }))
-      .filter(
-        (m) =>
-          m.text &&
-          !m.text.startsWith("Gemini could not reply") &&
-          !m.text.startsWith("Network issue")
-      );
-
-    // Ensure the latest user message is included
-    if (
-      directMessage &&
-      (cleaned.length === 0 ||
-        cleaned[cleaned.length - 1].role !== "user" ||
-        cleaned[cleaned.length - 1].text !== directMessage)
-    ) {
-      cleaned.push({ role: "user", text: directMessage });
-    }
-
-    // Gemini requires contents to start with a "user" turn
-    const firstUserIndex = cleaned.findIndex((m) => m.role === "user");
-    const started = firstUserIndex >= 0 ? cleaned.slice(firstUserIndex) : [];
-
-    // Keep last 8 turns and merge consecutive same-role turns
-    const recent = started.slice(-8);
-    const contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
-    for (const item of recent) {
-      const last = contents[contents.length - 1];
-      if (last && last.role === item.role) {
-        last.parts[0].text += `\n${item.text}`;
-      } else {
-        contents.push({ role: item.role as "user" | "model", parts: [{ text: item.text }] });
-      }
-    }
-
-    if (contents.length === 0) {
-      contents.push({ role: "user", parts: [{ text: directMessage || "Hi" }] });
-    }
-
-    const [githubSummary, sheetSummary] = await Promise.all([
-      fetchGitHubSummary(),
-      fetchSheetSummary(),
-    ]);
-
-    const systemPrompt = buildSystemPrompt(mode, githubSummary, sheetSummary);
-    const errors: string[] = [];
-
-    for (const model of MODELS) {
+    if (geminiKey) {
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: {
-                parts: [{ text: systemPrompt }],
-              },
-              contents,
-              generationConfig: {
-                temperature: 0.6,
-                maxOutputTokens: 350,
-              },
-            }),
-            signal: AbortSignal.timeout(15000),
-          }
+        const geminiReply = await Promise.any(
+          GEMINI_MODELS.map((m) =>
+            callGeminiModel(m, geminiKey, systemPrompt, messages)
+          )
         );
-
-        const data = await res.json();
-        if (!res.ok) {
-          errors.push(`${model}: HTTP ${res.status}`);
-          continue;
-        }
-
-        const reply =
-          data?.candidates?.[0]?.content?.parts
-            ?.map((p: { text?: string }) => p?.text ?? "")
-            .join("")
-            .trim() || "";
-
-        if (reply) {
-          return NextResponse.json({ reply, model });
-        }
-        errors.push(`${model}: empty response`);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : "unknown error";
-        errors.push(`${model}: ${msg}`);
+        return NextResponse.json({
+          reply: cleanMarkdown(geminiReply),
+          provider: "gemini",
+        });
+      } catch {
+        // All Gemini models failed or timed out. Move to Groq backup.
       }
     }
 
+    if (groqKey) {
+      try {
+        const groqReply = await Promise.any(
+          GROQ_MODELS.map((m) =>
+            callGroqModel(m, groqKey, systemPrompt, messages)
+          )
+        );
+        return NextResponse.json({
+          reply: cleanMarkdown(groqReply),
+          provider: "groq",
+        });
+      } catch {
+        // All Groq models failed too.
+      }
+    }
+
+    return NextResponse.json({
+      reply:
+        "Both AI services are busy right now. You can reach Muhammad Shakeeb directly at mgmshakeeb2005@gmail.com or check his resume at https://shakeeb-portfolio-azure.vercel.app/resume.",
+      provider: "fallback",
+    });
+  } catch {
     return NextResponse.json(
       {
-        error: `Gemini could not reply right now (${errors.join(" | ")}). Please try again in a moment.`,
+        reply:
+          "Something went wrong while reading your message. Please try again in a moment.",
       },
-      { status: 502 }
+      { status: 500 }
     );
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Server error";
-    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
