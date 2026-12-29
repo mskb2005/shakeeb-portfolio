@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import SriLankaGlobe from "./SriLankaGlobe";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -300,6 +301,7 @@ export function HeroSection() {
             </div>
 
             <div className="space-y-5 p-5">
+              <SriLankaGlobe />
               {/* Live GitHub Push */}
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
