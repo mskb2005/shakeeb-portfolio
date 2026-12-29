@@ -13,11 +13,13 @@ const STACK_CHIPS = [
 ];
 
 const STAGE_LABELS = [
-  "01 / Locking blueprint grid",
-  "02 / Sketching hero layout",
-  "03 / Mounting core stack",
-  "04 / System online",
+  "01 / Initializing workspace",
+  "02 / Building interface layout",
+  "03 / Connecting live stack",
+  "04 / Ready",
 ];
+
+const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
 
 function getSriLankaTime() {
   try {
@@ -66,18 +68,24 @@ export function Preloader() {
       setClock(getSriLankaTime());
     }, 1000);
 
-    const start = Date.now();
-    const duration = 7400;
+    let rafId = 0;
+    const start = performance.now();
+    const totalMs = 7400;
 
-    const progressTimer = window.setInterval(() => {
-      const elapsed = Date.now() - start;
-      const pct = Math.min(100, Math.round((elapsed / duration) * 100));
-      setProgress(pct);
-    }, 60);
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / totalMs);
+      // Smooth ease-out curve for the percentage counter
+      const eased = 1 - Math.pow(1 - t, 2.2);
+      setProgress(Math.round(eased * 100));
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+    rafId = window.requestAnimationFrame(tick);
 
-    const t1 = window.setTimeout(() => setStage(1), 2000);
-    const t2 = window.setTimeout(() => setStage(2), 4000);
-    const t3 = window.setTimeout(() => setStage(3), 6000);
+    const t1 = window.setTimeout(() => setStage(1), 1700);
+    const t2 = window.setTimeout(() => setStage(2), 3600);
+    const t3 = window.setTimeout(() => setStage(3), 5600);
     const tDone = window.setTimeout(() => {
       setProgress(100);
       dismiss();
@@ -92,7 +100,7 @@ export function Preloader() {
 
     return () => {
       window.clearInterval(clockTimer);
-      window.clearInterval(progressTimer);
+      window.cancelAnimationFrame(rafId);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.clearTimeout(t3);
@@ -110,137 +118,145 @@ export function Preloader() {
           initial={{ y: 0, opacity: 1 }}
           exit={{
             y: "-100%",
-            transition: { duration: 0.75, ease: [0.76, 0, 0.24, 1] },
+            opacity: 0.98,
+            transition: { duration: 0.85, ease: [0.76, 0, 0.24, 1] },
           }}
-          className="fixed inset-0 z-[9999] flex flex-col justify-between overflow-hidden bg-[#06070a] px-5 py-6 text-zinc-100 select-none sm:px-10 sm:py-8"
+          className="fixed inset-0 z-[9999] flex flex-col justify-between overflow-hidden bg-[#050609] px-5 py-6 text-zinc-100 select-none sm:px-10 sm:py-8"
         >
-          {/* Blueprint grid */}
+          {/* Clean subtle dot grid */}
           <motion.div
-            initial={{ opacity: 0.15 }}
-            animate={{ opacity: stage >= 3 ? 0.1 : 0.35 }}
-            transition={{ duration: 0.8 }}
+            initial={{ opacity: 0.14 }}
+            animate={{ opacity: stage >= 3 ? 0.08 : 0.22 }}
+            transition={{ duration: 1.2, ease: SMOOTH_EASE }}
             className="pointer-events-none absolute inset-0"
             style={{
               backgroundImage:
-                "linear-gradient(to right, rgba(52,211,153,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(52,211,153,0.12) 1px, transparent 1px)",
-              backgroundSize: "48px 48px",
+                "radial-gradient(rgba(161,161,170,0.28) 1px, transparent 1px)",
+              backgroundSize: "28px 28px",
             }}
           />
 
-          {/* Soft center glow */}
+          {/* Smooth ambient spotlight */}
           <motion.div
+            initial={{ opacity: 0.12, scale: 0.85 }}
             animate={{
-              opacity: stage >= 3 ? 0.42 : 0.2,
-              scale: stage >= 3 ? 1.15 : 0.95,
+              opacity: stage >= 3 ? 0.34 : 0.2,
+              scale: stage >= 3 ? 1.1 : 1,
             }}
-            transition={{ duration: 1.2, ease: "easeOut" }}
-            className="pointer-events-none absolute top-1/2 left-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/25 blur-3xl sm:h-[460px] sm:w-[460px]"
+            transition={{ duration: 1.4, ease: SMOOTH_EASE }}
+            className="pointer-events-none absolute top-1/2 left-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/20 blur-3xl sm:h-[480px] sm:w-[480px]"
           />
 
-          {/* Top HUD bar */}
-          <div className="relative z-10 flex items-center justify-between text-[11px] font-mono tracking-wider text-zinc-400 uppercase sm:text-xs">
+          {/* Top bar */}
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: SMOOTH_EASE }}
+            className="relative z-10 flex items-center justify-between text-[11px] font-mono tracking-wider text-zinc-400 uppercase sm:text-xs"
+          >
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
               <span className="text-zinc-200">shakeeb.dev</span>
-              <span className="hidden text-zinc-600 sm:inline">/ v3 blueprint</span>
             </div>
-            <div className="flex items-center gap-3 tabular-nums">
+            <div className="flex items-center gap-2.5 tabular-nums">
               <span className="hidden text-zinc-500 sm:inline">SRI LANKA</span>
-              <span className="rounded-md border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
+              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-emerald-300">
                 {clock}
               </span>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Center Blueprint Frame */}
+          {/* Center Card (fixed layout so nothing jumps) */}
           <div className="relative z-10 mx-auto w-full max-w-4xl">
             <motion.div
+              initial={{ opacity: 0, scale: 0.985 }}
               animate={{
+                opacity: 1,
+                scale: 1,
                 borderColor:
                   stage >= 3
-                    ? "rgba(52, 211, 153, 0.45)"
-                    : "rgba(255, 255, 255, 0.14)",
-                backgroundColor:
-                  stage >= 3
-                    ? "rgba(9, 13, 18, 0.88)"
-                    : "rgba(9, 13, 18, 0.35)",
+                    ? "rgba(52, 211, 153, 0.35)"
+                    : "rgba(255, 255, 255, 0.1)",
               }}
-              transition={{ duration: 0.7 }}
-              className="relative rounded-2xl border p-5 backdrop-blur-md sm:p-8"
+              transition={{ duration: 0.9, ease: SMOOTH_EASE }}
+              className="relative overflow-hidden rounded-3xl border bg-[#090c12]/80 p-6 backdrop-blur-xl sm:p-9"
             >
-              {/* Corner registration marks */}
-              <span className="pointer-events-none absolute -top-px -left-px h-3 w-3 border-t-2 border-l-2 border-emerald-400" />
-              <span className="pointer-events-none absolute -top-px -right-px h-3 w-3 border-t-2 border-r-2 border-emerald-400" />
-              <span className="pointer-events-none absolute -bottom-px -left-px h-3 w-3 border-b-2 border-l-2 border-emerald-400" />
-              <span className="pointer-events-none absolute -bottom-px -right-px h-3 w-3 border-b-2 border-r-2 border-emerald-400" />
-
-              {/* Inner 2-column wireframe matching HeroSection */}
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-center">
-                {/* Left column */}
-                <div className="space-y-4 md:col-span-7">
-                  <motion.div
-                    initial={{ opacity: 0, width: 0 }}
-                    animate={{
-                      opacity: stage >= 1 ? 1 : 0.35,
-                      width: stage >= 1 ? "auto" : "120px",
-                    }}
-                    transition={{ duration: 0.6 }}
-                    className="inline-flex h-7 items-center gap-2 overflow-hidden rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 text-[11px] font-mono text-emerald-300"
-                  >
+              <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-center">
+                {/* Left side */}
+                <div className="md:col-span-7">
+                  <div className="mb-4 inline-flex h-7 items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 text-[11px] font-mono text-emerald-300">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    <span className="whitespace-nowrap">
-                      {stage >= 3 ? "Ready to explore" : "Drafting hero frame"}
-                    </span>
-                  </motion.div>
-
-                  {/* Wireframe headline morphing into real name */}
-                  <div className="space-y-2.5">
-                    {stage >= 3 ? (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10 }}
+                    <AnimatePresence mode="wait">
+                      <motion.span
+                        key={stage >= 3 ? "ready" : "loading"}
+                        initial={{ opacity: 0, y: 4 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.55 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.35, ease: SMOOTH_EASE }}
                       >
-                        <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-                          Muhammad Shakeeb
-                        </h1>
-                        <p className="mt-2 text-sm text-zinc-400 sm:text-base">
-                          Full-Stack, Systems and AI Portfolio
-                        </p>
-                      </motion.div>
-                    ) : (
-                      <>
-                        <motion.div
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: stage >= 1 ? 1 : 0.35 }}
-                          transition={{ duration: 0.8, ease: "easeOut" }}
-                          className="h-7 w-4/5 origin-left rounded-md border border-dashed border-white/20 bg-white/[0.04] sm:h-9"
-                        />
-                        <motion.div
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: stage >= 1 ? 1 : 0.25 }}
-                          transition={{ duration: 0.9, delay: 0.15, ease: "easeOut" }}
-                          className="h-4 w-3/5 origin-left rounded border border-dashed border-white/15 bg-white/[0.03]"
-                        />
-                      </>
-                    )}
+                        {stage >= 3 ? "Portfolio Ready" : "Loading Portfolio"}
+                      </motion.span>
+                    </AnimatePresence>
                   </div>
 
-                  {/* Stack chips snapping in at Stage 2 */}
-                  <div className="flex min-h-[34px] flex-wrap gap-2 pt-2">
+                  {/* Fixed-height title slot prevents sudden height jumps */}
+                  <div className="relative flex min-h-[104px] flex-col justify-center sm:min-h-[116px]">
+                    <AnimatePresence mode="wait">
+                      {stage >= 2 ? (
+                        <motion.div
+                          key="real-title"
+                          initial={{ opacity: 0, y: 8, filter: "blur(6px)" }}
+                          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                          exit={{ opacity: 0, y: -8, filter: "blur(6px)" }}
+                          transition={{ duration: 0.75, ease: SMOOTH_EASE }}
+                        >
+                          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
+                            Muhammad Shakeeb
+                          </h1>
+                          <p className="mt-2 text-sm text-zinc-400 sm:text-base">
+                            Full-Stack, Systems and AI Engineer
+                          </p>
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key="wireframe-title"
+                          initial={{ opacity: 0.35 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0, y: -6, filter: "blur(6px)" }}
+                          transition={{ duration: 0.55, ease: SMOOTH_EASE }}
+                          className="space-y-3"
+                        >
+                          <motion.div
+                            initial={{ scaleX: 0.15 }}
+                            animate={{ scaleX: stage >= 1 ? 1 : 0.45 }}
+                            transition={{ duration: 1.1, ease: SMOOTH_EASE }}
+                            className="h-8 w-4/5 origin-left rounded-lg bg-white/[0.07] sm:h-10"
+                          />
+                          <motion.div
+                            initial={{ scaleX: 0.15 }}
+                            animate={{ scaleX: stage >= 1 ? 1 : 0.35 }}
+                            transition={{ duration: 1.2, delay: 0.1, ease: SMOOTH_EASE }}
+                            className="h-4 w-3/5 origin-left rounded-md bg-white/[0.05]"
+                          />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Smooth staggered stack pills */}
+                  <div className="mt-5 flex flex-wrap gap-2">
                     {STACK_CHIPS.map((item, idx) => (
                       <motion.span
                         key={item}
-                        initial={{ opacity: 0, y: 10, scale: 0.9 }}
-                        animate={
-                          stage >= 2
-                            ? { opacity: 1, y: 0, scale: 1 }
-                            : { opacity: 0.15, y: 0, scale: 0.95 }
-                        }
+                        initial={{ opacity: 0.15, y: 6 }}
+                        animate={{
+                          opacity: stage >= 2 ? 1 : 0.2,
+                          y: stage >= 2 ? 0 : 6,
+                        }}
                         transition={{
-                          duration: 0.38,
-                          delay: stage >= 2 ? idx * 0.09 : 0,
-                          ease: "easeOut",
+                          duration: 0.55,
+                          delay: stage >= 2 ? idx * 0.08 : 0,
+                          ease: SMOOTH_EASE,
                         }}
                         className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-mono text-zinc-200"
                       >
@@ -250,69 +266,65 @@ export function Preloader() {
                   </div>
                 </div>
 
-                {/* Right live panel wireframe */}
+                {/* Right architecture status card */}
                 <div className="md:col-span-5">
-                  <motion.div
-                    initial={{ opacity: 0.2 }}
-                    animate={{ opacity: stage >= 1 ? 1 : 0.25 }}
-                    transition={{ duration: 0.6 }}
-                    className="rounded-xl border border-white/10 bg-black/40 p-4"
-                  >
-                    <div className="mb-3 flex items-center justify-between text-[11px] font-mono text-zinc-500">
-                      <span>LIVE ARCH</span>
+                  <div className="rounded-2xl border border-white/10 bg-black/45 p-4 sm:p-5">
+                    <div className="mb-3.5 flex items-center justify-between text-[11px] font-mono text-zinc-500">
+                      <span>SYSTEM CHECK</span>
                       <span className="text-emerald-400">
-                        {stage >= 3 ? "CONNECTED" : "SYNCING"}
+                        {stage >= 3 ? "ONLINE" : "SYNCING"}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                      {["GitHub", "Next.js", "AI + DB"].map((node, i) => (
-                        <motion.div
-                          key={node}
-                          animate={{
-                            borderColor:
-                              stage >= i + 1
-                                ? "rgba(52, 211, 153, 0.55)"
-                                : "rgba(255, 255, 255, 0.12)",
-                            color: stage >= i + 1 ? "#ecfdf5" : "#71717a",
-                          }}
-                          transition={{ duration: 0.4 }}
-                          className="flex-1 rounded-lg border bg-white/[0.03] px-2 py-2.5 text-center"
-                        >
-                          {node}
-                        </motion.div>
-                      ))}
+                    <div className="grid grid-cols-3 gap-2 text-[11px] font-mono">
+                      {["GitHub", "Next.js", "AI + DB"].map((node, i) => {
+                        const active = stage >= i + 1;
+                        return (
+                          <motion.div
+                            key={node}
+                            animate={{
+                              borderColor: active
+                                ? "rgba(52, 211, 153, 0.45)"
+                                : "rgba(255, 255, 255, 0.08)",
+                              backgroundColor: active
+                                ? "rgba(16, 185, 129, 0.08)"
+                                : "rgba(255, 255, 255, 0.02)",
+                              color: active ? "#ecfdf5" : "#71717a",
+                            }}
+                            transition={{ duration: 0.7, ease: SMOOTH_EASE }}
+                            className="rounded-xl border px-2 py-2.5 text-center"
+                          >
+                            {node}
+                          </motion.div>
+                        );
+                      })}
                     </div>
 
-                    <div className="mt-3 space-y-1.5">
+                    <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
                       <motion.div
-                        animate={{ width: stage >= 1 ? "92%" : "30%" }}
-                        transition={{ duration: 0.8 }}
-                        className="h-2 rounded-full bg-white/10"
-                      />
-                      <motion.div
-                        animate={{ width: stage >= 2 ? "68%" : "20%" }}
-                        transition={{ duration: 0.8 }}
-                        className="h-2 rounded-full bg-emerald-400/25"
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 7.4, ease: [0.16, 1, 0.3, 1] }}
+                        className="h-full w-full origin-left bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400"
                       />
                     </div>
-                  </motion.div>
+                  </div>
                 </div>
               </div>
             </motion.div>
           </div>
 
-          {/* Bottom status + progress + skip */}
-          <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          {/* Bottom bar */}
+          <div className="relative z-10 flex items-end justify-between gap-4">
             <div className="min-w-0">
-              <div className="h-5 overflow-hidden text-xs font-mono text-emerald-300/90">
+              <div className="h-5 overflow-hidden text-xs font-mono text-zinc-400">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={stage}
-                    initial={{ y: 8, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: -8, opacity: 0 }}
-                    transition={{ duration: 0.22 }}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.35, ease: SMOOTH_EASE }}
                   >
                     {STAGE_LABELS[stage]}
                   </motion.div>
@@ -327,18 +339,19 @@ export function Preloader() {
             <button
               type="button"
               onClick={dismiss}
-              className="w-fit rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-mono tracking-wide text-zinc-200 transition hover:border-emerald-400/50 hover:bg-emerald-500/10 hover:text-white"
+              className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-mono text-zinc-300 transition hover:border-emerald-400/50 hover:bg-emerald-500/10 hover:text-white"
             >
               Skip intro
             </button>
           </div>
 
-          {/* Slim bottom progress line */}
+          {/* Continuous silky bottom progress bar */}
           <div className="absolute right-0 bottom-0 left-0 h-[3px] bg-white/5">
             <motion.div
-              className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400"
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: 0.15, ease: "linear" }}
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 7.4, ease: [0.16, 1, 0.3, 1] }}
+              className="h-full w-full origin-left bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400"
             />
           </div>
         </motion.div>
