@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -244,7 +244,7 @@ function ReadmeView({ markdown }: { markdown: string }) {
   return <div>{blocks}</div>;
 }
 
-export default function ProjectCaseStudyPage() {
+function ProjectCaseStudyContent() {
   const params = useParams();
   const slug = Array.isArray(params?.slug)
     ? params.slug[0]
@@ -512,3 +512,5 @@ export default function ProjectCaseStudyPage() {
     </main>
   );
 }
+
+export default function ProjectCaseStudyPage() { return (<Suspense fallback={<main className="min-h-screen bg-[#06070a]" />}><ProjectCaseStudyContent /></Suspense>); }
