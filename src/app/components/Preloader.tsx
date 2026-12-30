@@ -1,27 +1,88 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 
-const STACK_CHIPS = [
-  "Next.js",
-  "TypeScript",
-  "C11",
-  "Supabase",
-  "Gemini",
-  "Groq",
+const STORAGE_KEY = "shakeeb_intro_circuit_v3";
+const TOTAL_MS = 5000;
+const EXIT_START_MS = 4450;
+const TARGET_NAME = "MUHAMMAD SHAKEEB";
+const SCRAMBLE_CHARS = "01/#<>[]{}+=*ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+interface CircuitNode {
+  id: string;
+  label: string;
+  status: string;
+  color: string;
+  activateAt: number;
+  x: number;
+  y: number;
+  path: string;
+  dotStart: [number, number];
+  dotEnd: [number, number];
+}
+
+const CIRCUIT_NODES: CircuitNode[] = [
+  {
+    id: "github",
+    label: "GitHub API",
+    status: "LIVE",
+    color: "#38bdf8",
+    activateAt: 700,
+    x: 16,
+    y: 20,
+    path: "M 164 44 L 212 44 L 236 92 L 246 92",
+    dotStart: [164, 44],
+    dotEnd: [246, 92],
+  },
+  {
+    id: "nextjs",
+    label: "Next.js 16",
+    status: "READY",
+    color: "#818cf8",
+    activateAt: 1550,
+    x: 16,
+    y: 152,
+    path: "M 164 176 L 212 176 L 236 128 L 246 128",
+    dotStart: [164, 176],
+    dotEnd: [246, 128],
+  },
+  {
+    id: "ai",
+    label: "AI Guide",
+    status: "ONLINE",
+    color: "#c084fc",
+    activateAt: 2400,
+    x: 476,
+    y: 20,
+    path: "M 476 44 L 428 44 L 404 92 L 394 92",
+    dotStart: [476, 44],
+    dotEnd: [394, 92],
+  },
+  {
+    id: "supabase",
+    label: "Supabase DB",
+    status: "SYNCED",
+    color: "#34d399",
+    activateAt: 3250,
+    x: 476,
+    y: 152,
+    path: "M 476 176 L 428 176 L 404 128 L 394 128",
+    dotStart: [476, 176],
+    dotEnd: [394, 128],
+  },
 ];
 
-const STAGE_LABELS = [
-  "01 / Initializing workspace",
-  "02 / Building interface layout",
-  "03 / Connecting live stack",
-  "04 / Ready",
-];
+function getBootLine(elapsed: number): string {
+  if (elapsed < 1000) return "booting architecture schematic...";
+  if (elapsed < 2000) return "syncing live GitHub repositories...";
+  if (elapsed < 3000) return "connecting Gemini + Groq AI guide...";
+  if (elapsed < 3900) return "linking Supabase visitor diary...";
+  return "system online, launching portfolio";
+}
 
-const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
-
-function getSriLankaTime() {
+function getSriLankaTime(): string {
   try {
     return new Intl.DateTimeFormat("en-GB", {
       timeZone: "Asia/Colombo",
@@ -31,36 +92,44 @@ function getSriLankaTime() {
       hour12: false,
     }).format(new Date());
   } catch {
-    return "--:--:--";
+    return "";
   }
 }
 
 export function Preloader() {
   const [visible, setVisible] = useState(true);
-  const [stage, setStage] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const [clock, setClock] = useState("UTC+5:30");
+  const [leaving, setLeaving] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [clock, setClock] = useState("");
+  const [decodedName, setDecodedName] = useState(TARGET_NAME);
+  const frameRef = useRef<number | null>(null);
+  const finishedRef = useRef(false);
 
-  const dismiss = () => {
+  const finishIntro = useCallback(() => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
     try {
-      sessionStorage.setItem("shakeeb_v3_blueprint_seen", "1");
+      sessionStorage.setItem(STORAGE_KEY, "1");
     } catch {
-      // Ignore storage restrictions
+      // ignore storage errors
     }
-    document.body.style.overflow = "";
-    setVisible(false);
-  };
+    setLeaving(true);
+    window.setTimeout(() => {
+      setVisible(false);
+    }, 550);
+  }, []);
 
   useEffect(() => {
     try {
-      if (sessionStorage.getItem("shakeeb_v3_blueprint_seen") === "1") {
+      if (sessionStorage.getItem(STORAGE_KEY) === "1") {
         setVisible(false);
         return;
       }
     } catch {
-      // Continue normally
+      // ignore storage errors
     }
 
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     setClock(getSriLankaTime());
 
@@ -68,291 +137,340 @@ export function Preloader() {
       setClock(getSriLankaTime());
     }, 1000);
 
-    let rafId = 0;
     const start = performance.now();
-    const totalMs = 7400;
 
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / totalMs);
-      // Smooth ease-out curve for the percentage counter
-      const eased = 1 - Math.pow(1 - t, 2.2);
-      setProgress(Math.round(eased * 100));
-      if (t < 1) {
-        rafId = window.requestAnimationFrame(tick);
-      }
-    };
-    rafId = window.requestAnimationFrame(tick);
+      if (finishedRef.current) return;
+      const ms = Math.min(now - start, TOTAL_MS);
+      setElapsed(ms);
 
-    const t1 = window.setTimeout(() => setStage(1), 1700);
-    const t2 = window.setTimeout(() => setStage(2), 3600);
-    const t3 = window.setTimeout(() => setStage(3), 5600);
-    const tDone = window.setTimeout(() => {
-      setProgress(100);
-      dismiss();
-    }, 8000);
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
-        dismiss();
+      // Decode MUHAMMAD SHAKEEB between 450ms and 2550ms
+      const scrambleStart = 450;
+      const scrambleEnd = 2550;
+      if (ms <= scrambleStart) {
+        const seed = Math.floor(ms / 55);
+        const scrambled = TARGET_NAME.split("")
+          .map((ch, idx) => {
+            if (ch === " ") return " ";
+            return SCRAMBLE_CHARS[(idx * 7 + seed) % SCRAMBLE_CHARS.length];
+          })
+          .join("");
+        setDecodedName(scrambled);
+      } else if (ms < scrambleEnd) {
+        const ratio = (ms - scrambleStart) / (scrambleEnd - scrambleStart);
+        const lockedCount = Math.floor(ratio * TARGET_NAME.length);
+        const seed = Math.floor(ms / 45);
+        const nextText = TARGET_NAME.split("")
+          .map((ch, idx) => {
+            if (ch === " " || idx < lockedCount) return ch;
+            return SCRAMBLE_CHARS[(idx * 11 + seed) % SCRAMBLE_CHARS.length];
+          })
+          .join("");
+        setDecodedName(nextText);
+      } else {
+        setDecodedName(TARGET_NAME);
       }
+
+      if (ms >= EXIT_START_MS) {
+        finishIntro();
+        return;
+      }
+      frameRef.current = window.requestAnimationFrame(tick);
     };
-    window.addEventListener("keydown", onKeyDown);
+
+    frameRef.current = window.requestAnimationFrame(tick);
 
     return () => {
+      document.body.style.overflow = previousOverflow;
       window.clearInterval(clockTimer);
-      window.cancelAnimationFrame(rafId);
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-      window.clearTimeout(tDone);
-      window.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = "";
+      if (frameRef.current !== null) {
+        window.cancelAnimationFrame(frameRef.current);
+      }
     };
-  }, []);
+  }, [finishIntro]);
+
+  useEffect(() => {
+    if (!visible) {
+      document.body.style.overflow = "";
+    }
+  }, [visible]);
+
+  const progress = Math.min(100, Math.round((elapsed / EXIT_START_MS) * 100));
+  const allOnline = elapsed >= 3700;
 
   return (
     <AnimatePresence>
       {visible && (
         <motion.div
-          key="blueprint-preloader"
+          key="circuit-preloader"
           initial={{ y: 0, opacity: 1 }}
-          exit={{
-            y: "-100%",
-            opacity: 0.98,
-            transition: { duration: 0.85, ease: [0.76, 0, 0.24, 1] },
-          }}
-          className="fixed inset-0 z-[9999] flex flex-col justify-between overflow-hidden bg-[#050609] px-5 py-6 text-zinc-100 select-none sm:px-10 sm:py-8"
+          animate={
+            leaving
+              ? { y: "-100%", opacity: 0.96 }
+              : { y: 0, opacity: 1 }
+          }
+          exit={{ y: "-100%", opacity: 0 }}
+          transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
+          className="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-[#050508] text-zinc-100 select-none"
         >
-          {/* Clean subtle dot grid */}
-          <motion.div
-            initial={{ opacity: 0.14 }}
-            animate={{ opacity: stage >= 3 ? 0.08 : 0.22 }}
-            transition={{ duration: 1.2, ease: SMOOTH_EASE }}
-            className="pointer-events-none absolute inset-0"
+          {/* Subtle architectural blueprint grid */}
+          <div
+            className="pointer-events-none absolute inset-0 opacity-30"
             style={{
               backgroundImage:
-                "radial-gradient(rgba(161,161,170,0.28) 1px, transparent 1px)",
-              backgroundSize: "28px 28px",
+                "linear-gradient(to right, rgba(99,102,241,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(99,102,241,0.12) 1px, transparent 1px)",
+              backgroundSize: "40px 40px",
             }}
           />
 
-          {/* Smooth ambient spotlight */}
-          <motion.div
-            initial={{ opacity: 0.12, scale: 0.85 }}
-            animate={{
-              opacity: stage >= 3 ? 0.34 : 0.2,
-              scale: stage >= 3 ? 1.1 : 1,
+          {/* Soft ambient center glow */}
+          <div
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-opacity duration-700"
+            style={{
+              background: allOnline
+                ? "radial-gradient(circle, rgba(52,211,153,0.18), rgba(56,189,248,0.08) 45%, transparent 70%)"
+                : "radial-gradient(circle, rgba(99,102,241,0.2), rgba(56,189,248,0.07) 45%, transparent 70%)",
             }}
-            transition={{ duration: 1.4, ease: SMOOTH_EASE }}
-            className="pointer-events-none absolute top-1/2 left-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/20 blur-3xl sm:h-[480px] sm:w-[480px]"
           />
 
-          {/* Top bar */}
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: SMOOTH_EASE }}
-            className="relative z-10 flex items-center justify-between text-[11px] font-mono tracking-wider text-zinc-400 uppercase sm:text-xs"
-          >
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-              <span className="text-zinc-200">shakeeb.dev</span>
-            </div>
-            <div className="flex items-center gap-2.5 tabular-nums">
-              <span className="hidden text-zinc-500 sm:inline">SRI LANKA</span>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-emerald-300">
-                {clock}
-              </span>
-            </div>
-          </motion.div>
-
-          {/* Center Card (fixed layout so nothing jumps) */}
-          <div className="relative z-10 mx-auto w-full max-w-4xl">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.985 }}
-              animate={{
-                opacity: 1,
-                scale: 1,
-                borderColor:
-                  stage >= 3
-                    ? "rgba(52, 211, 153, 0.35)"
-                    : "rgba(255, 255, 255, 0.1)",
-              }}
-              transition={{ duration: 0.9, ease: SMOOTH_EASE }}
-              className="relative overflow-hidden rounded-3xl border bg-[#090c12]/80 p-6 backdrop-blur-xl sm:p-9"
-            >
-              <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-center">
-                {/* Left side */}
-                <div className="md:col-span-7">
-                  <div className="mb-4 inline-flex h-7 items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 text-[11px] font-mono text-emerald-300">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    <AnimatePresence mode="wait">
-                      <motion.span
-                        key={stage >= 3 ? "ready" : "loading"}
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -4 }}
-                        transition={{ duration: 0.35, ease: SMOOTH_EASE }}
-                      >
-                        {stage >= 3 ? "Portfolio Ready" : "Loading Portfolio"}
-                      </motion.span>
-                    </AnimatePresence>
-                  </div>
-
-                  {/* Fixed-height title slot prevents sudden height jumps */}
-                  <div className="relative flex min-h-[104px] flex-col justify-center sm:min-h-[116px]">
-                    <AnimatePresence mode="wait">
-                      {stage >= 2 ? (
-                        <motion.div
-                          key="real-title"
-                          initial={{ opacity: 0, y: 8, filter: "blur(6px)" }}
-                          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                          exit={{ opacity: 0, y: -8, filter: "blur(6px)" }}
-                          transition={{ duration: 0.75, ease: SMOOTH_EASE }}
-                        >
-                          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-                            Muhammad Shakeeb
-                          </h1>
-                          <p className="mt-2 text-sm text-zinc-400 sm:text-base">
-                            Full-Stack, Systems and AI Engineer
-                          </p>
-                        </motion.div>
-                      ) : (
-                        <motion.div
-                          key="wireframe-title"
-                          initial={{ opacity: 0.35 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0, y: -6, filter: "blur(6px)" }}
-                          transition={{ duration: 0.55, ease: SMOOTH_EASE }}
-                          className="space-y-3"
-                        >
-                          <motion.div
-                            initial={{ scaleX: 0.15 }}
-                            animate={{ scaleX: stage >= 1 ? 1 : 0.45 }}
-                            transition={{ duration: 1.1, ease: SMOOTH_EASE }}
-                            className="h-8 w-4/5 origin-left rounded-lg bg-white/[0.07] sm:h-10"
-                          />
-                          <motion.div
-                            initial={{ scaleX: 0.15 }}
-                            animate={{ scaleX: stage >= 1 ? 1 : 0.35 }}
-                            transition={{ duration: 1.2, delay: 0.1, ease: SMOOTH_EASE }}
-                            className="h-4 w-3/5 origin-left rounded-md bg-white/[0.05]"
-                          />
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-
-                  {/* Smooth staggered stack pills */}
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {STACK_CHIPS.map((item, idx) => (
-                      <motion.span
-                        key={item}
-                        initial={{ opacity: 0.15, y: 6 }}
-                        animate={{
-                          opacity: stage >= 2 ? 1 : 0.2,
-                          y: stage >= 2 ? 0 : 6,
-                        }}
-                        transition={{
-                          duration: 0.55,
-                          delay: stage >= 2 ? idx * 0.08 : 0,
-                          ease: SMOOTH_EASE,
-                        }}
-                        className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-mono text-zinc-200"
-                      >
-                        {item}
-                      </motion.span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Right architecture status card */}
-                <div className="md:col-span-5">
-                  <div className="rounded-2xl border border-white/10 bg-black/45 p-4 sm:p-5">
-                    <div className="mb-3.5 flex items-center justify-between text-[11px] font-mono text-zinc-500">
-                      <span>SYSTEM CHECK</span>
-                      <span className="text-emerald-400">
-                        {stage >= 3 ? "ONLINE" : "SYNCING"}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 text-[11px] font-mono">
-                      {["GitHub", "Next.js", "AI + DB"].map((node, i) => {
-                        const active = stage >= i + 1;
-                        return (
-                          <motion.div
-                            key={node}
-                            animate={{
-                              borderColor: active
-                                ? "rgba(52, 211, 153, 0.45)"
-                                : "rgba(255, 255, 255, 0.08)",
-                              backgroundColor: active
-                                ? "rgba(16, 185, 129, 0.08)"
-                                : "rgba(255, 255, 255, 0.02)",
-                              color: active ? "#ecfdf5" : "#71717a",
-                            }}
-                            transition={{ duration: 0.7, ease: SMOOTH_EASE }}
-                            className="rounded-xl border px-2 py-2.5 text-center"
-                          >
-                            {node}
-                          </motion.div>
-                        );
-                      })}
-                    </div>
-
-                    <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                      <motion.div
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
-                        transition={{ duration: 7.4, ease: [0.16, 1, 0.3, 1] }}
-                        className="h-full w-full origin-left bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Bottom bar */}
-          <div className="relative z-10 flex items-end justify-between gap-4">
-            <div className="min-w-0">
-              <div className="h-5 overflow-hidden text-xs font-mono text-zinc-400">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={stage}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.35, ease: SMOOTH_EASE }}
-                  >
-                    {STAGE_LABELS[stage]}
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-              <div className="mt-1 font-mono text-3xl font-semibold tabular-nums tracking-tight text-white sm:text-4xl">
-                {String(progress).padStart(2, "0")}
-                <span className="ml-0.5 text-lg text-emerald-400">%</span>
-              </div>
+          {/* Top HUD bar */}
+          <div className="relative z-10 flex items-center justify-between px-5 py-5 sm:px-8">
+            <div className="flex items-center gap-2.5 font-mono text-[11px] tracking-wider text-zinc-400">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  allOnline
+                    ? "bg-emerald-400 shadow-[0_0_10px_#34d399]"
+                    : "animate-pulse bg-sky-400 shadow-[0_0_10px_#38bdf8]"
+                }`}
+              />
+              <span>VALAICHENAI, LK</span>
+              {clock && (
+                <>
+                  <span className="text-zinc-600">/</span>
+                  <span className="text-zinc-300">{clock} UTC+5:30</span>
+                </>
+              )}
             </div>
 
             <button
               type="button"
-              onClick={dismiss}
-              className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-mono text-zinc-300 transition hover:border-emerald-400/50 hover:bg-emerald-500/10 hover:text-white"
+              onClick={finishIntro}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 font-mono text-[11px] text-zinc-300 transition hover:border-sky-400/50 hover:bg-white/10 hover:text-white"
             >
-              Skip intro
+              <span>Skip intro</span>
+              <ArrowRight className="h-3 w-3" />
             </button>
           </div>
 
-          {/* Continuous silky bottom progress bar */}
-          <div className="absolute right-0 bottom-0 left-0 h-[3px] bg-white/5">
-            <motion.div
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ duration: 7.4, ease: [0.16, 1, 0.3, 1] }}
-              className="h-full w-full origin-left bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400"
-            />
+          {/* Center circuit + decoded identity */}
+          <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col items-center px-4">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-sky-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+              <span>Portfolio v3.0 Schematic</span>
+            </div>
+
+            <h1 className="min-h-[2.4rem] text-center font-mono text-2xl font-bold tracking-[0.14em] text-white sm:min-h-[3.2rem] sm:text-4xl md:text-5xl">
+              {decodedName}
+            </h1>
+
+            <p className="mt-2 text-center text-xs tracking-wide text-zinc-400 sm:text-sm">
+              Full-Stack Developer & AI Builder
+            </p>
+
+            {/* Live animated SVG circuit schematic */}
+            <div className="mt-6 w-full max-w-[640px] sm:mt-8">
+              <svg
+                viewBox="0 0 640 220"
+                className="h-auto w-full overflow-visible"
+                role="img"
+                aria-label="Live portfolio architecture schematic"
+              >
+                <defs>
+                  <filter id="nodeGlow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="3.5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                {/* Circuit traces + moving light packets */}
+                {CIRCUIT_NODES.map((node, idx) => {
+                  const isActive = elapsed >= node.activateAt;
+                  return (
+                    <g key={node.id}>
+                      {/* Base trace */}
+                      <path
+                        d={node.path}
+                        fill="none"
+                        stroke="rgba(255,255,255,0.12)"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+
+                      {/* Animated draw-in colored trace */}
+                      <motion.path
+                        d={node.path}
+                        fill="none"
+                        stroke={node.color}
+                        strokeOpacity={isActive ? 0.65 : 0.15}
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        initial={{ pathLength: 0 }}
+                        animate={{ pathLength: 1 }}
+                        transition={{
+                          duration: 0.9,
+                          delay: 0.25 + idx * 0.2,
+                          ease: "easeOut",
+                        }}
+                      />
+
+                      {/* Traveling light pulse along trace */}
+                      {isActive && (
+                        <motion.path
+                          d={node.path}
+                          fill="none"
+                          stroke={node.color}
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeDasharray="18 140"
+                          filter="url(#nodeGlow)"
+                          initial={{ strokeDashoffset: 158 }}
+                          animate={{ strokeDashoffset: 0 }}
+                          transition={{
+                            duration: 1.25,
+                            repeat: Infinity,
+                            ease: "linear",
+                          }}
+                        />
+                      )}
+
+                      {/* Connection solder dots */}
+                      <circle
+                        cx={node.dotStart[0]}
+                        cy={node.dotStart[1]}
+                        r="3.2"
+                        fill={isActive ? node.color : "#3f3f46"}
+                      />
+                      <circle
+                        cx={node.dotEnd[0]}
+                        cy={node.dotEnd[1]}
+                        r="3.2"
+                        fill={isActive ? node.color : "#3f3f46"}
+                      />
+
+                      {/* Outer node card */}
+                      <rect
+                        x={node.x}
+                        y={node.y}
+                        width="148"
+                        height="48"
+                        rx="12"
+                        fill={isActive ? "rgba(18,18,28,0.95)" : "rgba(12,12,18,0.85)"}
+                        stroke={isActive ? node.color : "rgba(255,255,255,0.14)"}
+                        strokeOpacity={isActive ? 0.75 : 1}
+                        strokeWidth={isActive ? 1.5 : 1}
+                      />
+
+                      {/* Node status dot */}
+                      <circle
+                        cx={node.x + 18}
+                        cy={node.y + 24}
+                        r="4"
+                        fill={isActive ? node.color : "#52525b"}
+                        filter={isActive ? "url(#nodeGlow)" : undefined}
+                      />
+
+                      {/* Node label */}
+                      <text
+                        x={node.x + 31}
+                        y={node.y + 22}
+                        fill="#f4f4f5"
+                        fontSize="12.5"
+                        fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                        fontWeight="600"
+                      >
+                        {node.label}
+                      </text>
+
+                      {/* Node status text */}
+                      <text
+                        x={node.x + 31}
+                        y={node.y + 37}
+                        fill={isActive ? node.color : "#71717a"}
+                        fontSize="9.5"
+                        fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                        letterSpacing="1.2"
+                      >
+                        {isActive ? node.status : "WAITING"}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {/* Central shakeeb.dev core hub */}
+                <g>
+                  <motion.rect
+                    x="246"
+                    y="76"
+                    width="148"
+                    height="68"
+                    rx="16"
+                    fill="rgba(15,15,24,0.98)"
+                    stroke={allOnline ? "#34d399" : "#6366f1"}
+                    strokeWidth="2"
+                    filter="url(#nodeGlow)"
+                    animate={
+                      allOnline
+                        ? { scale: [1, 1.03, 1] }
+                        : { scale: 1 }
+                    }
+                    transition={{ duration: 0.6 }}
+                  />
+                  <text
+                    x="320"
+                    y="106"
+                    textAnchor="middle"
+                    fill="#ffffff"
+                    fontSize="15"
+                    fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                    fontWeight="700"
+                  >
+                    shakeeb.dev
+                  </text>
+                  <text
+                    x="320"
+                    y="126"
+                    textAnchor="middle"
+                    fill={allOnline ? "#34d399" : "#a5b4fc"}
+                    fontSize="10"
+                    fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                    letterSpacing="1.6"
+                  >
+                    {allOnline ? "SYSTEM ONLINE" : "INITIALIZING"}
+                  </text>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          {/* Bottom status & continuous progress bar */}
+          <div className="relative z-10 mx-auto w-full max-w-3xl px-5 pb-7 sm:px-8">
+            <div className="mb-2.5 flex items-center justify-between font-mono text-[11px] text-zinc-400">
+              <span className="truncate pr-4">{getBootLine(elapsed)}</span>
+              <span className="shrink-0 font-semibold text-white">
+                {String(progress).padStart(2, "0")}%
+              </span>
+            </div>
+            <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-400 to-emerald-400 transition-[width] duration-75"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
           </div>
         </motion.div>
       )}
