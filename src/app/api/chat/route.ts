@@ -1,3 +1,4 @@
+import { getAutoPortfolioUpdates } from "@/lib/portfolioLiveContext";
 import { NextResponse } from "next/server";
 
 export const maxDuration = 60;
@@ -275,7 +276,7 @@ export async function POST(req: Request) {
     }
 
     const liveContext = await fetchLiveContext();
-    const systemPrompt = buildSystemPrompt(mode, liveContext);
+    const autoUpdates = await getAutoPortfolioUpdates(); const systemPrompt = buildSystemPrompt(mode, [liveContext, autoUpdates].filter(Boolean).join("\n\n"));
 
     const geminiKey = process.env.GEMINI_API_KEY?.trim();
     const groqKey = process.env.GROQ_API_KEY?.trim();
