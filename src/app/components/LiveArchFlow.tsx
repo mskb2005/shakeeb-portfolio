@@ -3,45 +3,50 @@
 import { motion } from "framer-motion";
 import { Cpu, Database, GitBranch } from "lucide-react";
 
-const NODES = [
-  { label: "GitHub", icon: GitBranch, color: "text-sky-400" },
-  { label: "Next.js", icon: Cpu, color: "text-indigo-400" },
-  { label: "AI + DB", icon: Database, color: "text-emerald-400" },
-];
-
 export function LiveArchFlow() {
   return (
-    <div className="rounded-xl border border-white/10 bg-zinc-950/70 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-2">
-        {NODES.map((node, idx) => {
-          const Icon = node.icon;
-          return (
-            <div key={node.label} className="flex flex-1 items-center gap-2">
-              <div className="flex shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-900/90 px-2.5 py-1.5">
-                <Icon className={`h-3.5 w-3.5 ${node.color}`} />
-                <span className="font-mono text-[11px] text-zinc-200">
-                  {node.label}
-                </span>
-              </div>
+    <div className="w-full max-w-full overflow-hidden rounded-xl border border-white/10 bg-black/40 px-2.5 py-3 sm:px-4 sm:py-3.5">
+      <div className="flex w-full items-center justify-between gap-1 sm:gap-2">
+        {/* Node 1: GitHub */}
+        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-sky-400/25 bg-zinc-900/90 px-2 py-1.5 text-[11px] font-mono text-zinc-100 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs">
+          <GitBranch className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+          <span>GitHub</span>
+        </div>
 
-              {idx < NODES.length - 1 && (
-                <div className="relative h-px flex-1 overflow-hidden bg-white/15">
-                  <motion.div
-                    initial={{ x: "-100%" }}
-                    animate={{ x: "200%" }}
-                    transition={{
-                      repeat: Infinity,
-                      duration: 2.2,
-                      delay: idx * 0.6,
-                      ease: "linear",
-                    }}
-                    className="h-full w-1/2 bg-gradient-to-r from-transparent via-indigo-400 to-transparent"
-                  />
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {/* Animated Beam 1 */}
+        <div className="relative h-[2px] min-w-[18px] flex-1 overflow-hidden rounded-full bg-white/10">
+          <motion.div
+            animate={{ x: ["-100%", "220%"] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
+            className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-sky-400 to-transparent shadow-[0_0_8px_rgba(56,189,248,0.9)]"
+          />
+        </div>
+
+        {/* Node 2: Next.js */}
+        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-indigo-400/25 bg-zinc-900/90 px-2 py-1.5 text-[11px] font-mono text-zinc-100 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs">
+          <Cpu className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+          <span>Next.js</span>
+        </div>
+
+        {/* Animated Beam 2 */}
+        <div className="relative h-[2px] min-w-[18px] flex-1 overflow-hidden rounded-full bg-white/10">
+          <motion.div
+            animate={{ x: ["-100%", "220%"] }}
+            transition={{
+              duration: 1.8,
+              delay: 0.7,
+              repeat: Infinity,
+              ease: "linear",
+            }}
+            className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_8px_rgba(52,211,153,0.9)]"
+          />
+        </div>
+
+        {/* Node 3: AI + DB */}
+        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-emerald-400/25 bg-zinc-900/90 px-2 py-1.5 text-[11px] font-mono text-zinc-100 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs">
+          <Database className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+          <span>AI + DB</span>
+        </div>
       </div>
     </div>
   );
