@@ -226,9 +226,9 @@ export function LiveFeaturedWork() {
                   </a>
                 )}
 
-                {match?.slug ? (
+                {(match?.slug || repo.name) ? (
                   <Link
-                    href={`/projects/${match.slug}`}
+                    href={`/projects/${(match?.slug || repo.name)}`}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-zinc-950/70 px-4 py-2 text-xs font-medium text-zinc-200 transition hover:border-indigo-400/50 hover:text-white"
                   >
                     <span>Case Study</span>
