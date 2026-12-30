@@ -20,3 +20,5 @@ body {
   color: #ffffff;
 }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+
+@media (max-width: 639px) { html:has([data-ai-drawer="open"][data-tour="off"]), body:has([data-ai-drawer="open"][data-tour="off"]) { overflow: hidden; } [data-ai-drawer="open"][data-tour="on"] { top: auto; height: 42dvh; border-top: 1px solid rgba(255,255,255,0.14); border-left: 0; border-radius: 20px 20px 0 0; } }
