@@ -308,7 +308,7 @@ function ProjectCaseStudyContent() {
   };
 
   return (
-    <main className="min-h-screen bg-[#06070a] px-4 pt-8 pb-28 text-zinc-100 sm:px-6 lg:px-8">
+    <main className="overflow-x-hidden [&_h1]:break-words [&_p]:break-words [&_li]:break-words [&_a]:break-words [&_code]:break-all [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre_code]:break-normal [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto min-h-screen bg-[#06070a] px-4 pt-8 pb-28 text-zinc-100 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -513,4 +513,4 @@ function ProjectCaseStudyContent() {
   );
 }
 
-export default function ProjectCaseStudyPage() { return (<Suspense fallback={<main className="min-h-screen bg-[#06070a]" />}><ProjectCaseStudyContent /></Suspense>); }
+export default function ProjectCaseStudyPage() { return (<Suspense fallback={<main className="overflow-x-hidden [&_h1]:break-words [&_p]:break-words [&_li]:break-words [&_a]:break-words [&_code]:break-all [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre_code]:break-normal [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto min-h-screen bg-[#06070a]" />}><ProjectCaseStudyContent /></Suspense>); }
